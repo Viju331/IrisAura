@@ -1255,7 +1255,7 @@ A solo developer should normally do 0A, then Island Phases 1–5, and fit 0B/0C 
 - Test x64 and ARM64 where available. Do not infer ARM64 behaviour from x64.
 - **Acceptance:** a reproducible evidence report for every intended hardware class. The report explicitly chooses one of: (A) pre-logon capture proven on the supported matrix; (B) capture only in a user session; (C) unsupported.
 - **Gate:** if (A) is not proven, stop the custom pre-logon unlock track. Continue with IrisAura Island and IrisAura Face Lab only.
-- **Status (2026-11-26):** one class tested (RGB-only AMD laptop, user session): capture works; exclusive mode on a busy camera opens but delivers no frames (fallback = timeout → SharedReadOnly). LocalSystem/pre-logon not tested on the primary machine. Proposed outcome **(B)**, owner decision pending ([PHASE_0B_CAMERA_REPORT.md](PHASE_0B_CAMERA_REPORT.md), ADR 0011).
+- **Status (2026-11-26):** one class tested (RGB-only AMD laptop, user session): capture works; exclusive mode on a busy camera opens but delivers no frames (fallback = timeout → SharedReadOnly). LocalSystem/pre-logon not tested on the primary machine. **Outcome (B) accepted by the owner on 2026-11-29**: custom pre-logon unlock track and Phase 0C stopped; Island and in-session Face Lab continue ([PHASE_0B_CAMERA_REPORT.md](PHASE_0B_CAMERA_REPORT.md), ADR 0011).
 
 ### Phase 0C: Credential Provider feasibility spike (3–5 days; GO/NO-GO)
 

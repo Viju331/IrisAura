@@ -543,3 +543,14 @@ a production certificate is bought; Phase 0B next.
 
 344 unit tests (332 Island + 12 Face). Live probes on DEV-01: user session (exclusive 82 / shared 89 frames in 3 s)
 and camera-in-use (exclusive 0 / shared 87).
+
+---
+
+## Fixes — 2026-11-29 (before Phase 6)
+
+- Phase 0B outcome **(B)** accepted by the owner: custom pre-logon track and Phase 0C stopped (ADR 0011; SECURITY_REVIEW gates updated).
+- DLL search hardening: the Island calls `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)` at start (THREAT_MODEL T-13); the system probe confirms every provider still loads.
+- SBOM: `scripts/generate-sbom.ps1` (CycloneDX 1.5) runs in every release build (`sbom.cdx.json`).
+- ARM64: `build-release.ps1 -Platform arm64` builds a signed ARM64 MSI (93 MB) with its SBOM; not installed on an ARM64 device yet (KI-048).
+- KI-034 closed: the panel header lists the apps using the microphone/camera (self-test "panel lists the app using the microphone").
+- Performance check after these changes: an A/B run against the previous commit under the same machine load (≈ 40 % from other apps) gave the same media CPU (1.48 / 1.48 %, 1.41 / 1.52 %): no regression. On a busy machine the 1.5 % media budget is borderline (KI-017).

@@ -215,6 +215,14 @@ public sealed class IslandController : IDisposable
         if (_dashboard is not null)
         {
             _dashboard.Now = Layout.Main is { } main ? ViewFor(main) : null;
+            var privacy = Layout.PrivacyIndicators.Where(a => a.Expanded is not null)
+                .Select(a => $"{a.Compact.LeadingText}: {a.Expanded!.Subtitle}").ToList();
+            if (_dashboard.Mirror.IsCameraActive)
+            {
+                privacy.Add("Camera: IrisAura mirror");
+            }
+
+            _dashboard.PrivacySummary = privacy.Count == 0 ? null : string.Join(" · ", privacy);
         }
 
         _window.SetPresentation(presentation);

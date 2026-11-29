@@ -599,6 +599,26 @@
         <Button Style="{StaticResource PanelTabButton}" Content="{Binding TrayTabText}" Tag="{Binding IsTrayTab}"
                 Command="{Binding ShowTrayCommand}" Margin="4,0,0,0" AutomationProperties.Name="Tray tab" />
       </StackPanel>
+      <!-- Which apps use the microphone / camera (BLUEPRINT §8.6.7 "the expanded view lists which apps"; KI-034). -->
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" MaxWidth="360"
+                  AutomationProperties.Name="{Binding PrivacySummary}">
+        <StackPanel.Style>
+          <Style TargetType="StackPanel">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+              <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                  <Condition Binding="{Binding IsIslandTab}" Value="True" />
+                  <Condition Binding="{Binding HasPrivacy}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Visible" />
+              </MultiDataTrigger>
+            </Style.Triggers>
+          </Style>
+        </StackPanel.Style>
+        <Ellipse Width="7" Height="7" Fill="{StaticResource Aura.Violet}" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <TextBlock Text="{Binding PrivacySummary}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+      </StackPanel>
       <Button HorizontalAlignment="Right" VerticalAlignment="Center" Content="Clear tray"
               Command="{Binding Shelf.ClearCommand}" AutomationProperties.Name="Clear the file tray">
         <Button.Style>

@@ -7,14 +7,14 @@ named reviewer, a date and linked evidence. Independent review means someone oth
 
 | Gate | Phase | Required before | Reviewer | Date | Result | Evidence |
 |---|---|---|---|---|---|---|
-| Pre-logon camera feasibility (A/B/C outcome) | 0B | Phase 8 | owner decision | 2026-11-26 | ⏳ (B) proposed; (A) not proven | [PHASE_0B_CAMERA_REPORT.md](PHASE_0B_CAMERA_REPORT.md), ADR 0011 |
-| Credential Provider feasibility + recovery | 0C | Phase 8 | | | ⏳ | |
-| Account-type support matrix + credential lifecycle design | 0C | Phase 8 | | | ⏳ | |
+| Pre-logon camera feasibility (A/B/C outcome) | 0B | Phase 8 | owner | 2026-11-29 | ✅ closed: outcome (B); custom pre-logon track stopped | [PHASE_0B_CAMERA_REPORT.md](PHASE_0B_CAMERA_REPORT.md), ADR 0011 |
+| Credential Provider feasibility + recovery | 0C | Phase 8 | | | — not needed: track stopped by Phase 0B outcome (B) (ADR 0011) | |
+| Account-type support matrix + credential lifecycle design | 0C | Phase 8 | | | — not needed: track stopped by Phase 0B outcome (B) (ADR 0011) | |
 | Island SDK pipe security (ACL, squatting, impersonation, rate limits) | 5 | Release 1 | self-review only; **independent reviewer needed** | 2026-11-25 | ⏳ self-review passed | ADR 0009, `SdkTests`, `docs/evidence/phase-5-sdk-e2e-2026-11-25.json` |
 | Presentation-attack evaluation methodology | 7 | Phase 8 | | | ⏳ | |
 | Independent security review of sign-in prototype | 8 | Any external pilot | | | ⏳ | |
 | Legal / privacy review | 8, 9 | Any external pilot / release | | | ⏳ | |
-| Release security checklist (signing, SBOM, update verification) | 9 | Each release | self-review (Release 1, development-signed) | 2026-11-26 | ⏳ partial | ADR 0010; `docs/evidence/release-1-install-test-2026-11-26.json`; production signing, timestamp and SBOM outstanding |
+| Release security checklist (signing, SBOM, update verification) | 9 | Each release | self-review (Release 1, development-signed) | 2026-11-29 | ⏳ partial: SBOM ✅, update verification ✅, signing dev-only | ADR 0010; `docs/evidence/release-1-install-test-2026-11-26.json`; `artifacts/release/<v>/sbom.cdx.json`; production signing + timestamp outstanding |
 
 ## Phase checklists
 
@@ -117,7 +117,9 @@ named reviewer, a date and linked evidence. Independent review means someone oth
       SHA-256, MSI signer; tampered MSI and edited manifest rejected on the installed app; dev key trusted only in
       development builds; no network.
 - [x] No WiX custom-action binaries; no elevated code of ours runs during install.
-- [ ] Production certificate, RFC 3161 timestamp, SBOM (CycloneDX) and independent review before Release 1 ships.
+- [x] SBOM: `scripts/generate-sbom.ps1` (CycloneDX 1.5; packages with licences, runtime packs, Windows SDK projection) runs in every release build (2026-11-29).
+- [x] DLL search hardening in the Island (`SetDefaultDllDirectories`, 2026-11-29).
+- [ ] Production certificate, RFC 3161 timestamp and independent review before Release 1 ships.
 
 ### Phase 0B (camera feasibility) — self-review, 2026-11-26
 

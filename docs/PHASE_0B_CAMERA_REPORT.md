@@ -5,9 +5,9 @@ BLUEPRINT §3.6, §10 Phase 0B (GO/NO-GO). Reproduce with `IrisAura.Tools camera
 The tool opens each camera source in exclusive and shared-read-only mode, counts frames for 3 s and keeps only frame
 size, format, timing and an aggregate brightness level. **No frame is stored.**
 
-**Status (2026-11-26): open.** One device class tested in the user session only. Outcome **(A) cannot be proven** with
-the hardware and contexts allowed so far; the proposed outcome is **(B) capture only in a user session** (ADR 0011,
-owner decision pending).
+**Status: closed with outcome (B) — capture only in a user session** (owner decision 2026-11-29, ADR 0011). One
+device class tested in the user session; (A) was not proven, so the custom pre-logon unlock track and Phase 0C are
+stopped. IrisAura Island and in-session IrisAura Face Lab continue; Windows Hello remains the sign-in method.
 
 ## Scope agreed with the owner
 

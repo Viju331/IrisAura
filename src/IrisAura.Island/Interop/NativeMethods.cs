@@ -203,6 +203,14 @@ internal static unsafe partial class NativeMethods
     public static partial int GetSystemMetrics(int index);
 
     /// <summary>System-wide idle/kernel/user time (FILETIME ticks); kernel time includes idle time.</summary>
+    /// <summary>Application folder + System32 + explicitly added folders; never the current directory or PATH.</summary>
+    public const uint LOAD_LIBRARY_SEARCH_DEFAULT_DIRS = 0x00001000;
+
+    /// <summary>Restricts the default DLL search path for the process (THREAT_MODEL T-13, DLL planting).</summary>
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetDefaultDllDirectories(uint directoryFlags);
+
     public const int RESTART_NO_CRASH = 1;
     public const int RESTART_NO_HANG = 2;
     public const int RESTART_NO_PATCH = 4;

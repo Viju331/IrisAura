@@ -23,6 +23,7 @@ public sealed class DashboardView : ObservableObject, IIslandActivityView
     private PanelTab _tab = PanelTab.Island;
     private bool _visible;
     private CalendarStrip _calendar;
+    private string? _privacySummary;
 
     public DashboardView(FileShelfView shelf, CameraMirrorView mirror, Func<DateTime>? today = null)
     {
@@ -111,6 +112,21 @@ public sealed class DashboardView : ObservableObject, IIslandActivityView
     public bool IsTrayTab => _tab == PanelTab.Tray;
 
     public bool IsVisible => _visible;
+
+    /// <summary>"Microphone: Teams · Camera: Camera" while apps use them (§8.6.7), else <see langword="null"/>.</summary>
+    public string? PrivacySummary
+    {
+        get => _privacySummary;
+        set
+        {
+            if (SetProperty(ref _privacySummary, value))
+            {
+                OnPropertyChanged(nameof(HasPrivacy));
+            }
+        }
+    }
+
+    public bool HasPrivacy => !string.IsNullOrEmpty(_privacySummary);
 
     public string AccessibleDescription => _now is null
         ? "IrisAura panel"

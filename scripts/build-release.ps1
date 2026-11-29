@@ -23,6 +23,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version,
+    [ValidateSet('x64', 'arm64')] [string] $Platform = 'x64',
     [switch] $Development,
     [string] $CertificateThumbprint,
     [string] $TimestampUrl,
@@ -31,7 +32,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$out = Join-Path $root "artifacts\release\$Version"
+$rid = "win-$Platform"
+$out = Join-Path $root ("artifacts\release\$Version" + $(if ($Platform -ne 'x64') { "-$Platform" } else { '' }))
 $publish = Join-Path $out 'publish'
 $signtool = (Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName -Descending | Select-Object -First 1).FullName
 if (-not $signtool) { throw 'signtool.exe (Windows SDK) not found.' }
@@ -63,7 +65,7 @@ Push-Location $root
 try {
     Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $publish | Out-Null
-    $common = @('-c', 'Release', '-r', 'win-x64', '--self-contained', "-p:Version=$Version", '-v', 'm', '--nologo')
+    $common = @('-c', 'Release', '-r', $rid, '--self-contained', "-p:Version=$Version", '-v', 'm', '--nologo')
     $devTrust = @(if ($Development) { '-p:TrustDevelopmentKeys=true' })   # @(...) keeps it an array for splatting
 
     Write-Host "==> Publishing IrisAura Island $Version"
@@ -78,8 +80,8 @@ try {
     Sign ($ours.FullName)
 
     Write-Host '==> Building the MSI'
-    Invoke-Checked 'MSI build' { dotnet build installer/IrisAura.Msi -c Release --no-incremental "-p:ProductVersion=$Version" "-p:PublishDir=$publish\" -v q --nologo }
-    $msiName = "IrisAura.Island-$Version-x64.msi"
+    Invoke-Checked 'MSI build' { dotnet build installer/IrisAura.Msi -c Release --no-incremental "-p:ProductVersion=$Version" "-p:TargetArch=$Platform" "-p:PublishDir=$publish\" -v q --nologo }
+    $msiName = "IrisAura.Island-$Version-$Platform.msi"
     $msi = Join-Path $out $msiName
     Copy-Item (Join-Path $root "installer\IrisAura.Msi\bin\Release\$msiName") $msi
     Sign @($msi)
@@ -93,18 +95,29 @@ try {
     Invoke-Checked 'manifest' { & $tools update-manifest write --msi $msi --version $Version --out $manifest | Out-Null }
     Invoke-Checked 'manifest signature' { & $tools update-manifest sign --manifest $manifest --name $UpdateKeyName | Out-Null }
 
+    Write-Host '==> SBOM'
+    $runtime = (Get-Content (Join-Path $publish 'IrisAura.Island.runtimeconfig.json') -Raw | ConvertFrom-Json).runtimeOptions.includedFrameworks.version | Select-Object -First 1
+    & (Join-Path $PSScriptRoot 'generate-sbom.ps1') -Version $Version -RuntimeVersion $runtime -RuntimeIdentifier $rid -Out (Join-Path $out 'sbom.cdx.json') | Out-Null
+
     Write-Host '==> Verifying offline'
     $verifyArgs = @('--verify-update', $manifest, $msi)
     if ($Development) { $verifyArgs += @('--trust-thumbprint', $CertificateThumbprint) }
-    $p = Start-Process (Join-Path $publish 'IrisAura.Island.exe') -ArgumentList $verifyArgs -Wait -PassThru
-    $verdict = Get-Content "$manifest.verify.txt" -Raw
-    Remove-Item "$manifest.verify.txt"
+    if ($Platform -eq 'arm64' -and "$([Runtime.InteropServices.RuntimeInformation]::OSArchitecture)" -ne 'Arm64') {
+        $verdict = 'Skipped: an ARM64 build cannot run on this machine; verify its manifest on an ARM64 device.'
+        $p = [pscustomobject]@{ ExitCode = 0 }
+    }
+    else {
+        $p = Start-Process (Join-Path $publish 'IrisAura.Island.exe') -ArgumentList $verifyArgs -Wait -PassThru
+        $verdict = Get-Content "$manifest.verify.txt" -Raw
+        Remove-Item "$manifest.verify.txt"
+    }
     # A fresh build of version V reports "not newer" against itself (V is not newer than V): signature, hash and signer passed first.
     if ($p.ExitCode -ne 0 -and $verdict -notmatch '^NotNewer') { throw "Update verification failed: $verdict" }
 
     $signature = Get-AuthenticodeSignature $msi
     [ordered]@{
         version = $Version
+        platform = $Platform
         development = [bool]$Development
         msi = $msiName
         msiBytes = (Get-Item $msi).Length
@@ -115,7 +128,8 @@ try {
         timestamped = [bool]$TimestampUrl
         signedBinaries = $ours.Count
         installedFiles = (Get-ChildItem $publish -File -Recurse).Count
-        runtime = (Get-Content (Join-Path $publish 'IrisAura.Island.runtimeconfig.json') -Raw | ConvertFrom-Json).runtimeOptions.includedFrameworks.version | Select-Object -First 1
+        runtime = $runtime
+        sbom = 'sbom.cdx.json'
         updateVerification = $verdict.Trim()
     } | ConvertTo-Json | Set-Content (Join-Path $out 'release.json') -Encoding utf8
     Write-Host "Release $Version ready in $out"

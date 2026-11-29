@@ -349,6 +349,14 @@ internal sealed class SelfTest(
         Add("now card shows the main activity", ReferenceEquals(dashboard.Now, driver.Media) && island.IsPanelOpen,
             $"now {dashboard.Now?.GetType().Name ?? "none"}");
         Snapshot("panel-media");
+
+        driver.PrivacyIndicator(microphone: true, camera: false);
+        await SettleAsync();
+        Add("panel lists the app using the microphone", dashboard.PrivacySummary?.Contains("Microphone", StringComparison.Ordinal) == true,
+            $"summary '{dashboard.PrivacySummary}'");
+        Snapshot("panel-privacy");
+        driver.PrivacyIndicator(microphone: false, camera: false);
+        await SettleAsync();
         var panelCpu = await MeasureCpuMedianAsync(TimeSpan.FromSeconds(2), samples: 3);
         _metrics["panelOpenMediaCpu"] = panelCpu;
         Add($"CPU with the panel open (media card + waveform) < {MediaCpuTargetPercent}%", panelCpu.MedianPercent < MediaCpuTargetPercent,

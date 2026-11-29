@@ -55,6 +55,10 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // DLL planting hardening (THREAT_MODEL T-13): later LoadLibrary calls search only the application folder and
+        // System32, never the current directory or PATH.
+        Interop.NativeMethods.SetDefaultDllDirectories(Interop.NativeMethods.LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
         var args = e.Args;
         var quit = args.Contains("--quit", StringComparer.OrdinalIgnoreCase);
         var debug = args.Contains("--debug", StringComparer.OrdinalIgnoreCase);

@@ -1,7 +1,7 @@
-# 0011 — Phase 0B outcome: capture in the user session only (proposed)
+# 0011 — Phase 0B outcome: capture in the user session only
 
-- **Status:** proposed — owner decision required (GO/NO-GO gate)
-- **Date:** 2026-11-26
+- **Status:** accepted by the owner on 2026-11-29 ("start the next phase" after the (B) proposal)
+- **Date:** 2026-11-26 (proposed), 2026-11-29 (accepted)
 - **Phase:** 0B
 - **Blueprint sections:** §1.3, §3.6, §7.1, §10 Phase 0B, §11.2
 
@@ -12,7 +12,7 @@ Phase 0B must choose (A) pre-logon capture proven on the supported matrix, (B) c
 need a disposable VM or a spare device with a recovery plan (CLAUDE.md), and none is available. DEV-01 is an
 RGB-only AMD laptop without a Windows Hello face sensor (tier T3). Evidence: [PHASE_0B_CAMERA_REPORT.md](../PHASE_0B_CAMERA_REPORT.md).
 
-## Decision (proposed)
+## Decision
 
 Choose **(B)**: camera capture is supported in the interactive user session (proven on DEV-01: exclusive and shared
 read-only, camera-in-use handled through shared mode). (A) is not proven, so per the §3.6 gate the **custom pre-logon

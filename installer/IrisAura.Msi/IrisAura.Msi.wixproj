@@ -10,10 +10,12 @@
     <!-- Accepts the WiX v7 Open Source Maintenance Fee EULA: the owner decided (2026-11-25) to use WiX and pay the
          OSMF for revenue-generating use (ADR 0010). -->
     <AcceptEula>wix7</AcceptEula>
-    <InstallerPlatform>x64</InstallerPlatform>
+    <!-- x64 (default) or arm64: scripts/build-release.ps1 -Platform. -->
+    <TargetArch Condition="'$(TargetArch)' == ''">x64</TargetArch>
+    <InstallerPlatform>$(TargetArch)</InstallerPlatform>
     <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
     <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildThisFileDirectory)..\..\artifacts\release\publish\</PublishDir>
-    <OutputName>IrisAura.Island-$(ProductVersion)-x64</OutputName>
+    <OutputName>IrisAura.Island-$(ProductVersion)-$(TargetArch)</OutputName>
     <DefineConstants>ProductVersion=$(ProductVersion)</DefineConstants>
     <!-- ICE validation needs the Windows Installer service and admin rights on some machines; run it in release builds. -->
     <SuppressValidation Condition="'$(Configuration)' != 'Release'">true</SuppressValidation>
