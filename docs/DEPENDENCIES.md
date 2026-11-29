@@ -14,10 +14,15 @@
 |---|---|---|---|---|---|
 | IrisAura.Contracts | netstandard2.0 | NETStandard.Library | [2.0.3, ) | 2.0.3 | direct |
 | IrisAura.Contracts | netstandard2.0 | Microsoft.NETCore.Platforms |  | 1.1.0 | transitive |
+| IrisAura.Face.Lab | net10.0-windows10.0.19041.0 | Microsoft.ML.OnnxRuntime |  | 1.32.0 | transitive |
+| IrisAura.Face.Lab | net10.0-windows10.0.19041.0 | Microsoft.ML.OnnxRuntime.Managed |  | 1.32.0 | transitive |
+| IrisAura.Face.Lab | net10.0-windows10.0.19041.0 | System.Numerics.Tensors |  | 9.0.0 | transitive |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | FluentAssertions | 7.2.2 | 7.2.2 | direct |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | xunit.v3 | 4.0.3 | 4.0.3 | direct |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | Microsoft.ApplicationInsights |  | 2.23.0 | transitive |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | Microsoft.Bcl.AsyncInterfaces |  | 6.0.0 | transitive |
+| IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | Microsoft.ML.OnnxRuntime |  | 1.32.0 | transitive |
+| IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | Microsoft.ML.OnnxRuntime.Managed |  | 1.32.0 | transitive |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | Microsoft.Testing.Extensions.Telemetry |  | 2.5.2 | transitive |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | Microsoft.Testing.Extensions.TrxReport.Abstractions |  | 2.5.2 | transitive |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | Microsoft.Testing.Platform |  | 2.5.2 | transitive |
@@ -26,6 +31,7 @@
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | Microsoft.Win32.SystemEvents |  | 6.0.0 | transitive |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | System.Configuration.ConfigurationManager |  | 6.0.0 | transitive |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | System.Drawing.Common |  | 6.0.0 | transitive |
+| IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | System.Numerics.Tensors |  | 9.0.0 | transitive |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | System.Security.AccessControl |  | 6.0.1 | transitive |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | System.Security.Cryptography.ProtectedData |  | 6.0.0 | transitive |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | System.Security.Permissions |  | 6.0.0 | transitive |
@@ -38,6 +44,9 @@
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | xunit.v3.mtp-v2 |  | 4.0.3 | transitive |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | xunit.v3.runner.common |  | 4.0.3 | transitive |
 | IrisAura.Face.Tests | net10.0-windows10.0.19041.0 | xunit.v3.runner.inproc.console |  | 4.0.3 | transitive |
+| IrisAura.Face.Vision | net10.0-windows10.0.19041.0 | Microsoft.ML.OnnxRuntime | 1.32.0 | 1.32.0 | direct |
+| IrisAura.Face.Vision | net10.0-windows10.0.19041.0 | Microsoft.ML.OnnxRuntime.Managed |  | 1.32.0 | transitive |
+| IrisAura.Face.Vision | net10.0-windows10.0.19041.0 | System.Numerics.Tensors |  | 9.0.0 | transitive |
 | IrisAura.Island | net10.0-windows10.0.19041.0 | Serilog | 4.4.0 | 4.4.0 | direct |
 | IrisAura.Island | net10.0-windows10.0.19041.0 | Serilog.Sinks.File | 7.0.0 | 7.0.0 | direct |
 | IrisAura.Island | net10.0-windows10.0.19041.0 | NAudio |  | 3.3.0 | transitive |
@@ -95,7 +104,13 @@
 | IrisAura.Island.Tests | net10.0-windows10.0.19041.0 | xunit.v3.mtp-v2 |  | 4.0.3 | transitive |
 | IrisAura.Island.Tests | net10.0-windows10.0.19041.0 | xunit.v3.runner.common |  | 4.0.3 | transitive |
 | IrisAura.Island.Tests | net10.0-windows10.0.19041.0 | xunit.v3.runner.inproc.console |  | 4.0.3 | transitive |
+| IrisAura.Tools | net10.0-windows10.0.19041.0 | Microsoft.ML.OnnxRuntime |  | 1.32.0 | transitive |
+| IrisAura.Tools | net10.0-windows10.0.19041.0 | Microsoft.ML.OnnxRuntime.Managed |  | 1.32.0 | transitive |
+| IrisAura.Tools | net10.0-windows10.0.19041.0 | System.Numerics.Tensors |  | 9.0.0 | transitive |
 
 ## Models
 
-No models are included yet (see `models/README.md`).
+| SHA-256 | File |
+|---|---|
+| `ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0` | face_detection_yunet_2026may.onnx |
+| `0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79` | face_recognition_sface_2021dec.onnx |

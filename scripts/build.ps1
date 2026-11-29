@@ -42,6 +42,28 @@ try {
     $ciArgs = @()
     if ($Locked) { $ciArgs = @('-p:ContinuousIntegrationBuild=true') }
 
+    # THREAT_MODEL T-12: every model must be listed in SHA256SUMS with a matching hash, and its hash must appear in a
+    # reviewed licence record in models/LICENSES/. The app checks the hashes again when it loads a model.
+    Invoke-Step 'Model hashes + licences' {
+        $failed = $false
+        $sums = @{}
+        foreach ($line in Get-Content (Join-Path $root 'models\SHA256SUMS')) {
+            if ($line -match '^([0-9a-f]{64}) \*(.+)$') { $sums[$Matches[2]] = $Matches[1] }
+        }
+        $licences = (Get-ChildItem (Join-Path $root 'models\LICENSES') -Filter *.txt | Get-Content -Raw) -join "`n"
+        foreach ($model in Get-ChildItem (Join-Path $root 'models') -Filter *.onnx) {
+            $actual = (Get-FileHash $model.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            if (-not $sums.ContainsKey($model.Name)) { Write-Host "  $($model.Name): not in SHA256SUMS" -ForegroundColor Red; $failed = $true }
+            elseif ($sums[$model.Name] -ne $actual) { Write-Host "  $($model.Name): hash mismatch" -ForegroundColor Red; $failed = $true }
+            elseif (-not $licences.Contains($actual)) { Write-Host "  $($model.Name): no licence record names this hash" -ForegroundColor Red; $failed = $true }
+            else { Write-Host "  $($model.Name): ok" }
+        }
+        foreach ($name in $sums.Keys) {
+            if (-not (Test-Path (Join-Path $root "models\$name"))) { Write-Host "  ${name}: listed but missing" -ForegroundColor Red; $failed = $true }
+        }
+        $global:LASTEXITCODE = [int]$failed
+    }
+
     Invoke-Step 'C# build' { dotnet build IrisAura.Managed.slnf -c $Configuration -nologo @ciArgs }
 
     if ($SkipTests) {

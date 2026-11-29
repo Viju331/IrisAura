@@ -11,5 +11,7 @@
   <ItemGroup>
     <!-- Camera diagnostics (Phase 0B). Tools is a developer CLI, not part of IrisAura Island. -->
     <ProjectReference Include="..\IrisAura.Face.Camera\IrisAura.Face.Camera.csproj" />
+    <ProjectReference Include="..\IrisAura.Face.Vision\IrisAura.Face.Vision.csproj" />
+    <ProjectReference Include="..\IrisAura.Face.Security\IrisAura.Face.Security.csproj" />
   </ItemGroup>
 </Project>

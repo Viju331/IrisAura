@@ -47,6 +47,18 @@ microphone for a few seconds with a visible notice and discards the audio unread
   encrypted with a device-bound key, per-user access control, never logged.
 - **Never collects or stores a Windows password.**
 - One-action **"Erase all face data"**, covering primary storage, caches, temp files and diagnostics.
+- **As built in Phase 6** (ADR 0012):
+
+  | Data | Where | Kept until |
+  |---|---|---|
+  | Camera frames | Memory only; the newest frame is processed, older ones dropped | Discarded at once |
+  | Five face templates (128 numbers each, plus time and model id) | `%LocalAppData%\IrisAura\Face\gallery.irisaura`, AES-256-GCM; key wrapped by the TPM (software key store if none) | "Erase all face data" |
+  | Consent decision (agreed/declined, time, notice version) | `%LocalAppData%\IrisAura\FaceLab\consent.json` | "Erase all face data" |
+
+  Check results are shown on screen and not saved. Face Lab has no logs. Changing the notice text bumps its version
+  so the user is asked again.
+- `IrisAura.Tools face bench` reads a consented dataset in memory and writes only aggregate score statistics; subject
+  folders are not named in the report.
 - Evaluation datasets (Phase 6–7) require separate written consent, are access-controlled and are
   never committed to the repository (`tests/datasets/` is git-ignored).
 

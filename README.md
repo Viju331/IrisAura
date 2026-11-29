@@ -16,6 +16,12 @@ IrisAura is a Windows desktop product with two parts:
 
 ## Project status
 
+**Phase 6 — IrisAura Face Lab (research).** An in-session app that shows what a webcam sees, detects your face
+(YuNet), and — only after you agree to a plain-language notice — enrols five encrypted templates (SFace, key held by
+the TPM) and runs a self-check. "Erase all face data" removes everything in one step. It is a demo, not a sign-in
+method: no spoof protection, and accuracy is not measured. Run `src/IrisAura.Face.Lab` from a build; see
+[ADR 0012](docs/DECISIONS/0012-face-lab-pipeline.md).
+
 **Phase 5 — Activity SDK.** Any app or script of yours can now show its own progress on the Island: use the
 `IrisAura.Island.Sdk` library (netstandard2.0) or the `irisaura-island` command line
 (`irisaura-island push --app Backup --id nightly --title "Backing up" --progress 0.3`). See

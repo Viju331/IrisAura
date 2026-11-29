@@ -1,6 +1,14 @@
 # Models
 
-ONNX models for IrisAura Face Lab (Phase 6+). **None are included yet.**
+ONNX models for IrisAura Face Lab (Phase 6+).
+
+| File | Model | Licence | Input → output |
+|---|---|---|---|
+| `face_detection_yunet_2026may.onnx` | YuNet face detector (dynamic shape) | MIT | BGR 1×3×H×W (H, W multiples of 32) → `cls_*`, `obj_*`, `bbox_*`, `kps_*` at strides 8/16/32 |
+| `face_recognition_sface_2021dec.onnx` | SFace (MobileFaceNet) | Apache-2.0 | RGB 1×3×112×112 aligned face → `fc1` 128-d |
+
+`IrisAura.Tools face models` prints the live input/output names and shapes. Both come from opencv_zoo commit
+`48b10fa505aeb51fbd127fc60a5c660040e823b7`; see `LICENSES/` and ADR 0012.
 
 Rules (BLUEPRINT §4, §13):
 
@@ -10,4 +18,5 @@ Rules (BLUEPRINT §4, §13):
   1. its SHA-256 to `SHA256SUMS` (`<hash> *<file>`, the format of `sha256sum`),
   2. its licence text and source URL to `LICENSES/<model>.txt`,
   3. an entry to `THIRD_PARTY_NOTICES.md`, then run `scripts/generate-dependency-inventory.ps1`.
-- The build will verify hashes (Phase 6) so a tampered or swapped model fails the build.
+- `scripts/build.ps1` verifies that every `.onnx` is listed with a matching hash and that a licence record names the
+  hash, so a tampered or swapped model fails the build. The app verifies the hash again before it loads a model.

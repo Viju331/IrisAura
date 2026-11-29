@@ -31,12 +31,12 @@ mitigated and how the mitigation is tested. Status: ⏳ planned · 🔨 implemen
 | T-04 | Notification content leaks | 1 | "Hide content" option; no persistence; no network | Notification listener deferred (KI-026, T-24) | ⏳ |
 | T-05 | Island depends on Face code (scope creep into Release 1) | — | Architecture rule | `ArchitectureTests` | ✅ |
 | T-06 | Photo/screen replay (RGB) | 2 | Honest tiers; liveness research only; never an auth factor | Phase 7 evaluation | ⏳ |
-| T-07 | Virtual/injected camera | 2 | Camera pinning (ID + VID/PID); reject virtual cameras | Phase 0B/6 | ⏳ |
+| T-07 | Virtual/injected camera | 2 | Camera pinning (ID + VID/PID); reject virtual cameras. Phase 6: Face Lab skips cameras flagged virtual (known names or software-device link) when choosing a camera; a name heuristic, not proof | `CameraClassifierTests`; pinning in Phase 8 only | 🔨 |
 | T-08 | Rogue process impersonates broker or provider | 2, 3 | Separate pipes, strict DACLs, token/SID/session validation; PID/path checks supplementary | Phase 8 | ⏳ |
 | T-09 | User locked out by provider bug | 3 | Never filter providers; disabled by default; tested out-of-band recovery | Phase 0C recovery drill | ⏳ |
 | T-10 | Credential theft | 2, 3 | No password vault by default; any lab vault needs separate threat model + review | Phase 8 gate | ⏳ |
 | T-11 | Malicious or substituted NuGet package | 4 | nuget.org only + source mapping; pinned versions; lock files; `-Locked` CI restore | `build.ps1 -Locked` | 🔨 |
-| T-12 | Model file tampering / licence violation | 4 | SHA-256 in `models/SHA256SUMS`, licences in `models/LICENSES/`, CI hash check | Phase 6 | ⏳ |
+| T-12 | Model file tampering / licence violation | 4 | SHA-256 in `models/SHA256SUMS`; file-level licence records in `models/LICENSES/` that name the hash; `scripts/build.ps1` fails on a missing, unlisted or mismatched model; `FaceModels.Open` re-checks the hash before loading (ADR 0012) | `FacePipelineTests` (tampered copy refused); build step "Model hashes + licences" | ✅ |
 | T-13 | DLL hijack / tampering of installed files | — | Install to `%ProgramFiles%` (admin-only), self-contained app, Authenticode-signed binaries; the Island calls `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)` at start (no current-directory or PATH DLL search) | Release 1 install test; system probe after hardening (all providers load) | ✅ |
 | T-14 | AV/EDR quarantine | — | Signing, no packers, no input injection | Phase 9 | ⏳ |
 | T-17 | A buggy or hostile provider floods updates, takes another provider's activity id, or crashes the Island | 1 | Per-provider ownership (`IdConflict`), stale-sequence rejection, coalescing, exceptions isolated to the provider (faulted, activities removed); SDK rate limits in Phase 5 | `ActivityManagerTests`, `ProviderHostTests`, self-test | ✅ |

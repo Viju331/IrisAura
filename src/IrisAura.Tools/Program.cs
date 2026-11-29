@@ -5,6 +5,8 @@ using System.Text.Json;
 //
 //   cameras [--probe] [--seconds N] [--delay N] [--with-holder] [--label TEXT] [--out FILE]
 //                                                          Phase 0B camera feasibility report (frames are never stored)
+//   face models [--time] | vault-check | bench --dataset DIR [--out FILE]
+//                                                          Phase 6: model metadata, TPM key check, consented-dataset benchmark
 //
 //   update-key create  [--name NAME]                       create a non-exportable ECDSA P-256 CNG key in your
 //                                                          user profile and print its public key (SPKI, base64)
@@ -19,6 +21,85 @@ const string DefaultKey = "IrisAura Update Signing (Development)";
 if (args.ElementAtOrDefault(0) == "cameras")
 {
     return await IrisAura.Tools.CameraDiagnostics.RunAsync(args);
+}
+
+if (args.ElementAtOrDefault(0) == "face" && args.ElementAtOrDefault(1) == "bench")
+{
+    var datasetIndex = Array.IndexOf(args, "--dataset");
+    var outIndex = Array.IndexOf(args, "--out");
+    if (datasetIndex < 0 || datasetIndex + 1 >= args.Length)
+    {
+        Console.Error.WriteLine("usage: IrisAura.Tools face bench --dataset DIR [--out FILE]   (consented dataset: DIR\\<subject>\\*.jpg)");
+        return 2;
+    }
+
+    return await IrisAura.Tools.FaceBench.RunAsync(args[datasetIndex + 1], outIndex >= 0 && outIndex + 1 < args.Length ? args[outIndex + 1] : null);
+}
+
+if (args.ElementAtOrDefault(0) == "face" && args.ElementAtOrDefault(1) == "vault-check")
+{
+    // Saves and loads a dummy gallery (random vector, not a face) under a throwaway key, then erases it: shows whether
+    // the template key can live in the TPM on this device.
+    var folder = Path.Combine(Path.GetTempPath(), "irisaura-vault-check-" + Guid.NewGuid().ToString("N"));
+    var vault = new IrisAura.Face.Security.TemplateVault(folder, "IrisAura Vault Check " + Guid.NewGuid().ToString("N"));
+    var vector = new float[128];
+    vector[0] = 1;
+    vault.Save(new IrisAura.Face.Core.FaceGallery().WithAnchor(new IrisAura.Face.Core.FaceTemplate(vector, DateTimeOffset.UtcNow, IrisAura.Face.Core.FaceGallery.CurrentModel)));
+    var roundTrip = vault.Load()?.Anchors.Count == 1;
+    var hardware = vault.IsHardwareBacked;
+    var erased = vault.EraseAll();
+    Directory.Delete(folder, recursive: true);
+    Console.WriteLine($"hardwareBacked={hardware} roundTrip={roundTrip} erasedKey={erased.KeyDeleted} erasedFile={erased.GalleryDeleted}");
+    return roundTrip ? 0 : 1;
+}
+
+if (args.ElementAtOrDefault(0) == "face" && args.ElementAtOrDefault(1) == "models")
+{
+    foreach (var model in new[] { IrisAura.Face.Vision.FaceModels.Detector, IrisAura.Face.Vision.FaceModels.Recognizer })
+    {
+        Console.WriteLine(model);
+        foreach (var line in IrisAura.Face.Vision.FaceModels.Describe(model))
+        {
+            Console.WriteLine("  " + line);
+        }
+    }
+
+    if (args.Contains("--time"))
+    {
+        // CPU latency on synthetic input (a 640×360 grey gradient and a blank 112×112 crop): no camera, no face.
+        var frame = new byte[640 * 360 * 4];
+        for (var i = 0; i < frame.Length; i += 4)
+        {
+            frame[i] = frame[i + 1] = frame[i + 2] = (byte)(i / 4 % 640 * 255 / 639);
+            frame[i + 3] = 255;
+        }
+
+        using var detector = new IrisAura.Face.Vision.FaceDetector();
+        using var embedder = new IrisAura.Face.Vision.FaceEmbedder();
+        var crop = new byte[112 * 112 * 3];
+        static double Median(Action run)
+        {
+            for (var i = 0; i < 5; i++)
+            {
+                run(); // warm-up
+            }
+
+            var times = new List<double>();
+            for (var i = 0; i < 50; i++)
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                run();
+                times.Add(watch.Elapsed.TotalMilliseconds);
+            }
+
+            times.Sort();
+            return Math.Round(times[times.Count / 2], 2);
+        }
+
+        Console.WriteLine($"timing (median of 50, CPU, 2 threads): detect 640x360 {Median(() => detector.Detect(frame, 640, 360))} ms; embed 112x112 {Median(() => embedder.Embed(crop))} ms");
+    }
+
+    return 0;
 }
 
 try
@@ -40,7 +121,7 @@ catch (Exception ex) when (ex is CryptographicException or IOException or Argume
 
 int Usage()
 {
-    Console.Error.WriteLine("usage: IrisAura.Tools cameras [--probe] [--seconds N] [--delay N] [--with-holder] [--label T] [--out F] | update-key create|public [--name NAME] | update-manifest write --msi F --version V --out M | update-manifest sign --manifest M [--name NAME]");
+    Console.Error.WriteLine("usage: IrisAura.Tools cameras [--probe] [--seconds N] [--delay N] [--with-holder] [--label T] [--out F] | face models [--time]|vault-check|bench --dataset DIR [--out F] | update-key create|public [--name NAME] | update-manifest write --msi F --version V --out M | update-manifest sign --manifest M [--name NAME]");
     return 2;
 }
 

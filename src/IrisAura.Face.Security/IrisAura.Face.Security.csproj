@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Template protection, pipe ACLs, signature checks (BLUEPRINT §7.6, §9.1). Implemented in Phase 6. -->
+  <!-- Face template protection (BLUEPRINT §7.6, §9.1): TPM-backed CNG key wrapping AES-GCM. Never a password vault. -->
   <PropertyGroup>
     <RootNamespace>IrisAura.Face.Security</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IrisAura.Face.Core\IrisAura.Face.Core.csproj" />
+  </ItemGroup>
 </Project>

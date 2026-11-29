@@ -11,6 +11,7 @@ named reviewer, a date and linked evidence. Independent review means someone oth
 | Credential Provider feasibility + recovery | 0C | Phase 8 | | | — not needed: track stopped by Phase 0B outcome (B) (ADR 0011) | |
 | Account-type support matrix + credential lifecycle design | 0C | Phase 8 | | | — not needed: track stopped by Phase 0B outcome (B) (ADR 0011) | |
 | Island SDK pipe security (ACL, squatting, impersonation, rate limits) | 5 | Release 1 | self-review only; **independent reviewer needed** | 2026-11-25 | ⏳ self-review passed | ADR 0009, `SdkTests`, `docs/evidence/phase-5-sdk-e2e-2026-11-25.json` |
+| Face Lab self-review (consent, storage, erase, models) | 6 | Phase 7 | self-review only | 2026-11-29 | ⏳ self-review passed; live consenting-user test outstanding (KI-056) | ADR 0012, `FacePipelineTests`, `docs/evidence/phase-6/` |
 | Presentation-attack evaluation methodology | 7 | Phase 8 | | | ⏳ | |
 | Independent security review of sign-in prototype | 8 | Any external pilot | | | ⏳ | |
 | Legal / privacy review | 8, 9 | Any external pilot / release | | | ⏳ | |
@@ -128,6 +129,25 @@ named reviewer, a date and linked evidence. Independent review means someone oth
 - [x] Frames are never stored; reports hold device model, build, VID/PID, driver version, frame counts/sizes/timing and
       an aggregate brightness; no serial numbers or user names (checked).
 - [x] Camera released after every probe (`MediaCapture` disposed); the "camera in use" holder is killed afterwards.
+
+### Phase 6 (Face Lab) — self-review, 2026-11-29
+
+- [x] In-session only: no service, no credential provider, no Windows sign-in integration, no password prompt or storage
+      (Face Lab, Face.Security and Tools contain no credential code; checked).
+- [x] Consent first: the camera is not opened until the user agrees or declines; declining gives preview-only
+      diagnostics with no detection. The decision is stored without biometric data and is versioned.
+- [x] No face images, crops, embeddings or per-person scores are logged or written: the Face projects contain no
+      logger, console/debug output or file writes except the encrypted vault and the consent record (grep checked);
+      `--snapshot` renders the consent screen only, without opening the camera.
+- [x] No network code in the Face projects (grep checked); ONNX Runtime runs on the CPU provider only.
+- [x] Templates: AES-256-GCM, user SID as associated data, data key wrapped by a per-user TPM key (DEV-01:
+      `hardwareBacked=True`), software KSP fallback shown to the user; folder ACL user + SYSTEM without inheritance.
+- [x] Erase all: vault, temp files, wrapping key (both providers) and consent record; report shown (`vault-check`:
+      `erasedKey=True erasedFile=True`).
+- [x] Models: hash-checked at build and at load; licences recorded (T-12). Training-data provenance open (KI-054).
+- [x] Island never references Face projects (`ArchitectureTests`).
+- [ ] No presentation-attack detection (KI-058): Face Lab states that photos or videos can fool it.
+- [ ] Accuracy and thresholds uncalibrated (KI-055); live test with a consenting user outstanding (KI-056).
 
 ## Findings
 

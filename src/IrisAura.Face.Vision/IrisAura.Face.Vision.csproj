@@ -1,6 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- ONNX models: YuNet, SFace, MiniFASNet, landmarks (BLUEPRINT §7.2-7.4). Implemented in Phase 6. -->
+  <!-- Face detection (YuNet), alignment and embedding (SFace) on ONNX Runtime (BLUEPRINT §7.2-7.3). No OpenCV:
+       resize, alignment and YuNet decoding are implemented here (ADR 0012). MiniFASNet liveness is Phase 7. -->
   <PropertyGroup>
     <RootNamespace>IrisAura.Face.Vision</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Approved in BLUEPRINT §4 (MIT); version pinned in Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Models with recorded licences and hashes (models/LICENSES, models/SHA256SUMS); verified again at load time. -->
+    <None Include="..\..\models\*.onnx" Link="models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\models\SHA256SUMS" Link="models\SHA256SUMS" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\models\LICENSES\*.txt" Link="models\LICENSES\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="IrisAura.Face.Tests" />
+  </ItemGroup>
 </Project>

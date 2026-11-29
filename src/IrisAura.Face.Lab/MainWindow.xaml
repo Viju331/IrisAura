@@ -1,0 +1,162 @@
+<!-- IrisAura Face Lab (Phase 6, BLUEPRINT §7.6): in-session research app. Not an authentication factor; never asks for a
+     Windows password. Brand tokens only (IrisAura.Theme). -->
+<Window x:Class="IrisAura.Face.Lab.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="IrisAura Face Lab"
+        Width="1040" Height="660" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Aura.Void}"
+        Foreground="{StaticResource Aura.Frost}"
+        FontFamily="{StaticResource Aura.Font.UI}">
+  <Window.Resources>
+    <Style x:Key="Section" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,16,0,6" />
+    </Style>
+    <Style x:Key="Note" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource Aura.Mist}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Aura.Frost}" />
+      <Setter Property="Background" Value="{StaticResource Aura.Surface}" />
+      <Setter Property="Padding" Value="14,7" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bg" CornerRadius="10" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                    BorderBrush="{StaticResource Aura.Indigo}" BorderThickness="1">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bg" Property="Background" Value="{StaticResource Aura.Indigo}" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bg" Property="BorderBrush" Value="{StaticResource Aura.Cyan}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Bg" Property="Opacity" Value="0.4" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <Grid Margin="20">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="20" />
+        <ColumnDefinition Width="320" />
+      </Grid.ColumnDefinitions>
+
+      <StackPanel Grid.ColumnSpan="3" Margin="0,0,0,14">
+        <TextBlock Text="IrisAura Face Lab" FontSize="22" FontWeight="SemiBold" />
+        <Border Height="2" Width="180" Margin="0,6,0,8" HorizontalAlignment="Left" Background="{StaticResource Aura.Ring}" />
+        <TextBlock Style="{StaticResource Note}"
+                   Text="Research build. Face recognition with an ordinary webcam is a demo, not a security factor: use Windows Hello (or your PIN) to sign in. Everything runs on this PC; nothing is sent anywhere." />
+      </StackPanel>
+
+      <!-- Camera preview with the detected face drawn over it. -->
+      <Border Grid.Row="1" Grid.Column="0" CornerRadius="16" Background="{StaticResource Aura.Surface}" ClipToBounds="True">
+        <Grid>
+          <TextBlock x:Name="PreviewMessage" Text="Starting the camera…" Style="{StaticResource Note}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <Viewbox Stretch="Uniform">
+            <Grid x:Name="FrameHost">
+              <Image x:Name="Preview" RenderTransformOrigin="0.5,0.5">
+                <Image.RenderTransform>
+                  <ScaleTransform ScaleX="-1" />
+                </Image.RenderTransform>
+              </Image>
+              <Canvas x:Name="Overlay" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                <Canvas.RenderTransform>
+                  <ScaleTransform ScaleX="-1" />
+                </Canvas.RenderTransform>
+                <Rectangle x:Name="FaceBox" Stroke="{StaticResource Aura.Cyan}" StrokeThickness="3" RadiusX="10" RadiusY="10" Visibility="Collapsed" />
+              </Canvas>
+            </Grid>
+          </Viewbox>
+        </Grid>
+      </Border>
+
+      <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+          <TextBlock Text="Camera" Style="{StaticResource Section}" Margin="0,0,0,6" />
+          <TextBlock x:Name="CameraInfo" Style="{StaticResource Note}" />
+          <TextBlock x:Name="FaceInfo" Style="{StaticResource Note}" Margin="0,6,0,0" />
+
+          <StackPanel x:Name="BiometricPanel">
+            <TextBlock Text="Enrol" Style="{StaticResource Section}" />
+            <TextBlock x:Name="EnrolPrompt" Style="{StaticResource Note}" Text="Capture five views of your face. Images are not kept; only five templates are stored, encrypted on this PC." />
+            <ProgressBar x:Name="EnrolProgress" Height="4" Maximum="5" Margin="0,8,0,8" Background="{StaticResource Aura.Surface}" Foreground="{StaticResource Aura.Cyan}" BorderThickness="0" />
+            <WrapPanel>
+              <Button x:Name="EnrolButton" Content="Start enrolment" Click="OnEnrol" />
+              <Button x:Name="CancelEnrolButton" Content="Cancel" Click="OnCancelEnrol" IsEnabled="False" />
+            </WrapPanel>
+
+            <TextBlock Text="Check" Style="{StaticResource Section}" />
+            <TextBlock Style="{StaticResource Note}" Text="A self-check, not a security certification. The threshold is an uncalibrated starting point." />
+            <WrapPanel Margin="0,8,0,0">
+              <Button x:Name="VerifyButton" Content="Check it's me" Click="OnVerify" IsEnabled="False" />
+            </WrapPanel>
+            <TextBlock x:Name="VerifyResult" Style="{StaticResource Note}" />
+
+            <TextBlock Text="Your data" Style="{StaticResource Section}" />
+            <TextBlock x:Name="DataInfo" Style="{StaticResource Note}" />
+            <WrapPanel Margin="0,8,0,0">
+              <Button Content="Erase all face data" Click="OnErase" />
+            </WrapPanel>
+          </StackPanel>
+
+          <StackPanel x:Name="NoConsentPanel" Visibility="Collapsed">
+            <TextBlock Text="Face features are off" Style="{StaticResource Section}" />
+            <TextBlock Style="{StaticResource Note}" Text="You chose camera diagnostics only. No face is detected or stored." />
+            <WrapPanel Margin="0,8,0,0">
+              <Button Content="Review the notice" Click="OnReviewConsent" />
+            </WrapPanel>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- Consent (BLUEPRINT §7.6 step 1): affirmative action required; a no-biometric alternative is offered. -->
+    <Border x:Name="ConsentOverlay" Background="{StaticResource Aura.Void}" Visibility="Collapsed">
+      <Border MaxWidth="640" Margin="40" Padding="28" CornerRadius="18" Background="{StaticResource Aura.Surface}" VerticalAlignment="Center">
+        <StackPanel>
+          <TextBlock Text="Before you use your face" FontSize="20" FontWeight="SemiBold" />
+          <Border Height="2" Width="140" Margin="0,8,0,12" HorizontalAlignment="Left" Background="{StaticResource Aura.Ring}" />
+          <TextBlock Style="{StaticResource Note}" FontSize="13" Foreground="{StaticResource Aura.Frost}">
+            <Run FontWeight="SemiBold">Purpose.</Run> Try face detection and recognition on this PC for research. It does not sign you in to Windows.
+            <LineBreak /><LineBreak />
+            <Run FontWeight="SemiBold">What is processed.</Run> Camera frames are analysed in memory and discarded. If you enrol, five face templates (numbers derived from your face, not pictures) are stored.
+            <LineBreak /><LineBreak />
+            <Run FontWeight="SemiBold">Where.</Run> Only on this PC, encrypted with a key held by this device's security chip (TPM) when available. Nothing is sent over the network.
+            <LineBreak /><LineBreak />
+            <Run FontWeight="SemiBold">How long.</Run> Until you erase them. "Erase all face data" removes the templates, their key and this decision in one step.
+            <LineBreak /><LineBreak />
+            <Run FontWeight="SemiBold">Limitations.</Run> An ordinary webcam can be fooled by photos or videos, and accuracy has not been measured. Do not rely on it for security. Face templates are sensitive biometric data.
+            <LineBreak /><LineBreak />
+            <Run FontWeight="SemiBold">Without face features.</Run> You can still use camera diagnostics, and sign in with Windows Hello or your PIN.
+          </TextBlock>
+          <WrapPanel Margin="0,20,0,0">
+            <Button x:Name="AgreeButton" Content="I agree — use my face on this PC" Click="OnAgree" Background="{StaticResource Aura.Indigo}" />
+            <Button Content="No thanks — camera diagnostics only" Click="OnDecline" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

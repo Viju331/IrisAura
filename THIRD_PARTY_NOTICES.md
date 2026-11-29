@@ -18,6 +18,7 @@ test-only components are listed for completeness.
 | System.Text.Json (netstandard2.0 SDK; with its netstandard dependencies) | 10.0.15 | MIT | https://github.com/dotnet/runtime — Copyright © .NET Foundation and Contributors | IrisAura.Island.Sdk (redistributed to apps that use the SDK) |
 | System.Security.Principal.Windows | 5.0.0 | MIT | https://github.com/dotnet/runtime — Copyright © .NET Foundation and Contributors | IrisAura.Island.Sdk (current user SID for the pipe name) |
 | System.Management (with System.CodeDom) | 10.0.15 | MIT | https://github.com/dotnet/runtime — Copyright © .NET Foundation and Contributors | IrisAura.Island.Providers (WMI brightness events) |
+| Microsoft.ML.OnnxRuntime (with Microsoft.ML.OnnxRuntime.Managed) | 1.32.0 | MIT | https://github.com/microsoft/onnxruntime — Copyright © Microsoft Corporation | IrisAura Face Lab and IrisAura.Tools only (face model inference, CPU); not in the Island installer. Its native ThirdPartyNotices must be bundled if Face Lab is ever packaged (KI-059) |
 
 Since Release 1 the installer bundles this file as `THIRD_PARTY_NOTICES.txt` (right-click the Island → *Third-party
 notices*) and the licence texts in `licenses\` next to the app.
@@ -41,8 +42,13 @@ Also redistributed by the self-contained installer:
 
 ## Models
 
-No models are included yet. Every model needs an entry in [models/LICENSES/](models/LICENSES/) and
-a hash in `models/SHA256SUMS` before it is committed (BLUEPRINT §13).
+Used only by IrisAura Face Lab and its tools (research, not in the Island installer). Full licence texts, sources and
+hashes are in [models/LICENSES/](models/LICENSES/); hashes are checked by `scripts/build.ps1` and when a model loads.
+
+| Model | File | Licence | Source | Notes |
+|---|---|---|---|---|
+| YuNet face detector | `face_detection_yunet_2026may.onnx` | MIT — Copyright © 2020 Shiqi Yu | https://github.com/opencv/opencv_zoo (commit 48b10fa), upstream https://github.com/ShiqiYu/libfacedetection.train | Training-data provenance not reviewed (KI-054) |
+| SFace face recogniser | `face_recognition_sface_2021dec.onnx` | Apache-2.0 | https://github.com/opencv/opencv_zoo (commit 48b10fa), upstream https://github.com/zhongyy/SFace | Training-data provenance not reviewed (KI-054) |
 
 ## Brand assets
 

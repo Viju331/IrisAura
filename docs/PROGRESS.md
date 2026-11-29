@@ -554,3 +554,50 @@ and camera-in-use (exclusive 0 / shared 87).
 - ARM64: `build-release.ps1 -Platform arm64` builds a signed ARM64 MSI (93 MB) with its SBOM; not installed on an ARM64 device yet (KI-048).
 - KI-034 closed: the panel header lists the apps using the microphone/camera (self-test "panel lists the app using the microphone").
 - Performance check after these changes: an A/B run against the previous commit under the same machine load (≈ 40 % from other apps) gave the same media CPU (1.48 / 1.48 %, 1.41 / 1.52 %): no regression. On a busy machine the 1.5 % media budget is borderline (KI-017).
+
+---
+
+## Phase 6 — IrisAura Face Lab (in session) — 2026-11-29
+
+Scope (BLUEPRINT §10 Phase 6, prompt §15): camera diagnostics, YuNet detection, alignment, SFace embeddings, local
+enrolment, template protection and a consent/delete workflow. In session only; no Windows sign-in integration and no
+password collection. Design: [ADR 0012](DECISIONS/0012-face-lab-pipeline.md).
+
+- **Models:** YuNet (MIT, dynamic shape) and SFace (Apache-2.0) from opencv_zoo `48b10fa`; licence records and
+  SHA-256 in `models/`; checked by `build.ps1` (new step "Model hashes + licences") and again at load.
+- **Vision (`IrisAura.Face.Vision`):** ONNX Runtime 1.32.0 on the CPU, no OpenCV. Own resize, warp and Laplacian;
+  YuNet decoding and NMS; 5-point similarity alignment to 112×112; SFace 128-d, L2-normalised, cosine; quality gates
+  (single dominant face, size, heuristic pose, sharpness, brightness).
+- **Gallery (`IrisAura.Face.Core`):** at most 5 anchors, alternates, empty adaptive slot; model id per template;
+  best-template matching with an experimental 0.363 threshold and a 3-of-5 rule.
+- **Vault (`IrisAura.Face.Security`):** AES-256-GCM; data key wrapped by a per-user TPM key (software fallback);
+  user + SYSTEM ACL; erase all = file, temp files, key (crypto-shred).
+- **Camera:** `CameraStream` with the KI-051 fix (no frame within 1.5 s in exclusive mode → shared read-only);
+  virtual cameras skipped by default.
+- **Face Lab app:** consent notice before the camera opens (decline = preview-only diagnostics); mirrored preview with
+  the face box and landmarks; guided 5-pose enrolment; "Check it's me" labelled as an experimental self-check;
+  storage shown (TPM or software); one-step "Erase all face data" with a report. `--snapshot FILE` renders the
+  consent screen without opening the camera.
+- **Tools:** `IrisAura.Tools face models [--time]`, `face vault-check`, `face bench --dataset DIR [--out FILE]`
+  (genuine/impostor distributions and FMR/FNMR per threshold for a consented dataset; states it is not a product
+  claim).
+
+### Acceptance (BLUEPRINT §10 Phase 6)
+
+| Criterion | Status |
+|---|---|
+| Camera diagnostics, detection, alignment, embedding, enrolment, template encryption, consent/delete | ✅ built and unit-tested; ⏳ live run with a consenting user (KI-056) |
+| In session only; no credential provider; no Windows password | ✅ |
+| Reproducible benchmark reports on declared cameras/lighting | 🔨 tool ready (`face bench`); ⏳ no consented dataset yet (KI-055) |
+| Genuine/impostor datasets consented, segregated, access-controlled | ⏳ owner (PRIVACY; `tests/datasets/` git-ignored) |
+| No unsupported accuracy claims | ✅ none made; UI, notice and bench output say so |
+
+### Tests and evidence
+
+- 358 tests pass (332 Island + 26 Face), including real-model inference on synthetic inputs, a refused tampered
+  model, vault tamper detection and erase.
+- DEV-01: `vault-check` → `hardwareBacked=True roundTrip=True erasedKey=True erasedFile=True`; latency on synthetic
+  input: YuNet 640×360 ≈ 7.5 ms, SFace ≈ 64–75 ms (2 CPU threads, machine busy with other apps). Evidence in
+  `docs/evidence/phase-6/`.
+- Consent screen rendered with `IrisAura.Face.Lab.exe --snapshot` and inspected.
+- **Not tested:** detection or recognition on a real face, any accuracy figure, ARM64, presentation attacks (Phase 7).

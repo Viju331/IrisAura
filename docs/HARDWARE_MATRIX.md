@@ -30,6 +30,15 @@ numbers, user names or any biometric data.
 | | DEV-01 | | same | | | | elevated · locked · after resume | ⏳ owner checks | PHASE_0B_CAMERA_REPORT.md |
 | | test device | | | | | | LocalSystem / Session 0 · pre-logon | ⏳ not on DEV-01 | ADR 0011 |
 
+## Face Lab results (Phase 6)
+
+| Date | Device | Test | Result | Notes / evidence |
+|---|---|---|---|---|
+| 2026-11-29 | DEV-01 | Template key in TPM (`IrisAura.Tools face vault-check`) | ✅ hardware-backed; round trip and crypto-shred pass | `docs/evidence/phase-6/vault-check-2026-11-29.txt` |
+| 2026-11-29 | DEV-01 | Model load + hash check; CPU latency on synthetic input (`face models --time`, 2 threads) | ✅ YuNet 640×360 ≈ 7.5 ms; SFace ≈ 64–75 ms | `docs/evidence/phase-6/face-models-2026-11-29.txt`; synthetic input, machine under load from other apps |
+| | DEV-01 | Live enrolment / check with a consenting user (HP TrueVision HD, indoor light) | ⏳ owner (KI-056) | |
+| | — | Benchmark on a consented dataset (`face bench`) per declared camera/lighting | ⏳ no dataset (KI-055) | |
+
 ## Island results (Phases 1–5)
 
 | Date | Device | Windows build | DPI / monitors | Test | Result | Notes / evidence |
