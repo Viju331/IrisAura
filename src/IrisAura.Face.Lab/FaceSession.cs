@@ -17,8 +17,11 @@ public enum SessionMode
     Embed,
 }
 
+/// <summary>Presentation-attack research signals for the current face (Phase 7). Shown, never stored, never a decision.</summary>
+public sealed record PadSignals(LivenessScore? Liveness, TextureSignal Texture, MotionSignal? Motion);
+
 /// <summary>One processed frame for the UI. The pixels are a copy owned by the receiver; nothing is stored.</summary>
-public sealed record SessionFrame(CameraFrame Frame, FrameAnalysis? Analysis, float[]? Embedding, double ProcessMs);
+public sealed record SessionFrame(CameraFrame Frame, FrameAnalysis? Analysis, float[]? Embedding, PadSignals? Pad, double ProcessMs);
 
 /// <summary>
 /// Camera → detection → (embedding) loop for Face Lab, on its own thread, always on the newest frame (older frames are
@@ -39,6 +42,9 @@ public sealed class FaceSession : IAsyncDisposable
     public CameraAccess? Access => _camera?.Access;
 
     public QualityGates Gates { get; set; } = new();
+
+    /// <summary>Whether the MiniFASNet models loaded (set once the worker starts); null before.</summary>
+    public bool? LivenessAvailable { get; private set; }
 
     public async Task StartAsync()
     {
@@ -70,6 +76,9 @@ public sealed class FaceSession : IAsyncDisposable
     {
         using var detector = new FaceDetector();
         using var embedder = new FaceEmbedder();
+        using var liveness = new FaceLiveness();
+        LivenessAvailable = liveness.IsAvailable;
+        var motion = new MotionTracker();
         var watch = new System.Diagnostics.Stopwatch();
         while (!_stop.IsCancellationRequested)
         {
@@ -83,18 +92,32 @@ public sealed class FaceSession : IAsyncDisposable
             watch.Restart();
             FrameAnalysis? analysis = null;
             float[]? embedding = null;
+            PadSignals? pad = null;
             var mode = Mode;
             if (mode != SessionMode.PreviewOnly)
             {
                 var faces = detector.Detect(frame.Pixels, frame.Width, frame.Height);
                 analysis = FaceAnalyzer.Analyze(faces, frame.Pixels, frame.Width, frame.Height, Gates);
+                if (analysis.Face is { } observed)
+                {
+                    motion.Add(observed.Face.Landmarks);
+                    pad = new PadSignals(
+                        liveness.Score(frame.Pixels, frame.Width, frame.Height, observed.Face.Box),
+                        MoireAnalyzer.Analyze(observed.AlignedBgr, FaceEmbedder.CropSize),
+                        motion.Measure());
+                }
+                else
+                {
+                    motion.Clear();
+                }
+
                 if (mode == SessionMode.Embed && analysis.Face is { Quality.Passed: true } face)
                 {
                     embedding = embedder.Embed(face.AlignedBgr);
                 }
             }
 
-            FrameProcessed?.Invoke(this, new SessionFrame(frame, analysis, embedding, watch.Elapsed.TotalMilliseconds));
+            FrameProcessed?.Invoke(this, new SessionFrame(frame, analysis, embedding, pad, watch.Elapsed.TotalMilliseconds));
         }
     }
 }

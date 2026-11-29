@@ -15,6 +15,13 @@ public static class FaceModels
     public const string Detector = "face_detection_yunet_2026may.onnx";
     public const string Recognizer = "face_recognition_sface_2021dec.onnx";
 
+    /// <summary>MiniFASNetV2, 80×80 crop at 2.7× the face box (Phase 7, research only; converted by
+    /// <c>scripts/models/convert_minifasnet.py</c>). Optional: Face Lab runs without it.</summary>
+    public const string LivenessV2 = "minifasnet_v2_2.7_80x80.onnx";
+
+    /// <summary>MiniFASNetV1SE, 80×80 crop at 4.0× the face box (Phase 7, research only). Optional.</summary>
+    public const string LivenessV1SE = "minifasnet_v1se_4.0_80x80.onnx";
+
     /// <summary>Folder holding the models and SHA256SUMS (default: <c>models</c> next to the app).</summary>
     public static string Folder { get; set; } = Path.Combine(AppContext.BaseDirectory, "models");
 

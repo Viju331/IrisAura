@@ -601,3 +601,38 @@ password collection. Design: [ADR 0012](DECISIONS/0012-face-lab-pipeline.md).
   `docs/evidence/phase-6/`.
 - Consent screen rendered with `IrisAura.Face.Lab.exe --snapshot` and inspected.
 - **Not tested:** detection or recognition on a real face, any accuracy figure, ARM64, presentation attacks (Phase 7).
+
+---
+
+## Phase 7 — Presentation-attack research and evaluation harness — 2026-11-29
+
+Scope (BLUEPRINT §10 Phase 7, prompt §17.2): a reproducible presentation-attack evaluation harness reporting
+APCER/BPCER by attack instrument, dataset, camera and condition; MiniFASNet as a candidate; temporal checks. Research
+only. Design: [ADR 0013](DECISIONS/0013-presentation-attack-research.md); protocol: [PAD_PROTOCOL.md](PAD_PROTOCOL.md).
+
+- **Signals (`IrisAura.Face.Vision`):** `FaceLiveness` (MiniFASNetV2 + V1SE with the reference crop; optional,
+  fail closed), `MotionTracker` (jitter and non-rigidity of the landmarks), `MoireAnalyzer` (FFT peak share).
+- **Metrics (`IrisAura.Face.Core.PadEvaluation`):** APCER per species, worst species, BPCER, BPCER20/BPCER10 per
+  camera × condition, small-sample warnings.
+- **Harness:** `IrisAura.Tools face pad-bench --dataset DIR [--threshold T] [--out FILE]`.
+- **Face Lab:** "Spoof signals (research)" shows the raw values; they never change the check result and are not stored.
+- **Model conversion:** `scripts/models/convert_minifasnet.py` + README (source hash check, `weights_only` loading,
+  ONNX vs PyTorch comparison); licence record `models/LICENSES/MiniFASNet.txt`.
+
+### Acceptance (BLUEPRINT §10 Phase 7)
+
+| Criterion | Status |
+|---|---|
+| Evaluate MiniFASNet and alternates on a documented attack protocol | 🔨 protocol drafted, harness built; ⏳ MiniFASNet not converted (KI-060), no dataset (KI-063) |
+| Attention checks as an optional signal | ⏳ needs a landmark model (KI-061) |
+| APCER/BPCER by attack instrument and condition | 🔨 computed and unit-tested; ⏳ never measured on real attacks |
+| Independent reviewer signs off | ⏳ owner to name a reviewer |
+| If evidence is insufficient, research-only and not used for sign-in | ✅ research-only; no sign-in track (ADR 0011) |
+
+### Tests and evidence
+
+- 36 Face tests (10 new: APCER/BPCER, BPCER at fixed APCER, grouping/warnings, MiniFASNet crop vs the reference
+  cropper, fail-closed loading, crop-resize, planar vs non-rigid motion, window, moiré vs smooth texture, FFT).
+- `pad-bench` end to end on a dataset with no faces: classes parsed, wrong folders skipped, items counted as not
+  processed, missing models reported.
+- **Not tested:** any real face or attack; MiniFASNet inference (no converted model).

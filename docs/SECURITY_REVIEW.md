@@ -12,7 +12,7 @@ named reviewer, a date and linked evidence. Independent review means someone oth
 | Account-type support matrix + credential lifecycle design | 0C | Phase 8 | | | — not needed: track stopped by Phase 0B outcome (B) (ADR 0011) | |
 | Island SDK pipe security (ACL, squatting, impersonation, rate limits) | 5 | Release 1 | self-review only; **independent reviewer needed** | 2026-11-25 | ⏳ self-review passed | ADR 0009, `SdkTests`, `docs/evidence/phase-5-sdk-e2e-2026-11-25.json` |
 | Face Lab self-review (consent, storage, erase, models) | 6 | Phase 7 | self-review only | 2026-11-29 | ⏳ self-review passed; live consenting-user test outstanding (KI-056) | ADR 0012, `FacePipelineTests`, `docs/evidence/phase-6/` |
-| Presentation-attack evaluation methodology | 7 | Phase 8 | | | ⏳ | |
+| Presentation-attack evaluation methodology | 7 | Phase 8 / any liveness claim | independent reviewer needed | | ⏳ protocol drafted, not reviewed | [PAD_PROTOCOL.md](PAD_PROTOCOL.md), ADR 0013 |
 | Independent security review of sign-in prototype | 8 | Any external pilot | | | ⏳ | |
 | Legal / privacy review | 8, 9 | Any external pilot / release | | | ⏳ | |
 | Release security checklist (signing, SBOM, update verification) | 9 | Each release | self-review (Release 1, development-signed) | 2026-11-29 | ⏳ partial: SBOM ✅, update verification ✅, signing dev-only | ADR 0010; `docs/evidence/release-1-install-test-2026-11-26.json`; `artifacts/release/<v>/sbom.cdx.json`; production signing + timestamp outstanding |
@@ -148,6 +148,16 @@ named reviewer, a date and linked evidence. Independent review means someone oth
 - [x] Island never references Face projects (`ArchitectureTests`).
 - [ ] No presentation-attack detection (KI-058): Face Lab states that photos or videos can fool it.
 - [ ] Accuracy and thresholds uncalibrated (KI-055); live test with a consenting user outstanding (KI-056).
+
+### Phase 7 (presentation-attack research) — self-review, 2026-11-29
+
+- [x] Signals are display-only: no code path uses MiniFASNet, motion or texture values to accept or reject anything
+      (checked: `PadSignals` is read only by `MainWindow.DescribePad` and `PadBench`).
+- [x] Optional models fail closed: a missing or hash-mismatched MiniFASNet file gives no score
+      (`Missing_liveness_models_are_skipped_without_throwing`).
+- [x] Conversion script: pinned tools, source hash check, `torch.load(weights_only=True)`, numeric comparison.
+- [x] `pad-bench` writes aggregates only; data rules in PAD_PROTOCOL.md §1.
+- [ ] Independent review of the protocol (gate above); no dataset yet (KI-063).
 
 ## Findings
 

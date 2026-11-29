@@ -114,6 +114,10 @@
             </WrapPanel>
             <TextBlock x:Name="VerifyResult" Style="{StaticResource Note}" />
 
+            <TextBlock Text="Spoof signals (research)" Style="{StaticResource Section}" />
+            <TextBlock Style="{StaticResource Note}" Text="Raw research values with no calibrated threshold. They do not change the check result and are not stored." />
+            <TextBlock x:Name="PadInfo" Style="{StaticResource Note}" Margin="0,6,0,0" FontFamily="Consolas" />
+
             <TextBlock Text="Your data" Style="{StaticResource Section}" />
             <TextBlock x:Name="DataInfo" Style="{StaticResource Note}" />
             <WrapPanel Margin="0,8,0,0">

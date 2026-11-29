@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Face detection (YuNet), alignment and embedding (SFace) on ONNX Runtime (BLUEPRINT §7.2-7.3). No OpenCV:
-       resize, alignment and YuNet decoding are implemented here (ADR 0012). MiniFASNet liveness is Phase 7. -->
+       resize, alignment and YuNet decoding are implemented here (ADR 0012). MiniFASNet presentation-attack scores (Phase 7) are optional and research only. -->
   <PropertyGroup>
     <RootNamespace>IrisAura.Face.Vision</RootNamespace>
   </PropertyGroup>

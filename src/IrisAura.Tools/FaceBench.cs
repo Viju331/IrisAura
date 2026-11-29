@@ -131,7 +131,7 @@ internal static class FaceBench
         max = Math.Round(scores.Max(), 4),
     };
 
-    private static async Task<(byte[] Pixels, int Width, int Height)> DecodeAsync(string path)
+    internal static async Task<(byte[] Pixels, int Width, int Height)> DecodeAsync(string path)
     {
         using var stream = new InMemoryRandomAccessStream();
         await stream.WriteAsync((await File.ReadAllBytesAsync(path)).AsBuffer());

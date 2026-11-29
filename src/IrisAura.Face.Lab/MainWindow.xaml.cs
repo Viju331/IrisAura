@@ -183,10 +183,21 @@ public partial class MainWindow : Window
             FaceInfo.Text = analysis.Rejection ?? string.Empty;
         }
 
+        PadInfo.Text = result.Pad is { } pad ? DescribePad(pad) : string.Empty;
         if (result.Embedding is { } embedding)
         {
             OnEmbedding(embedding);
         }
+    }
+
+    /// <summary>Phase 7 research signals, as raw values: no threshold is calibrated, so no verdict is shown.</summary>
+    private string DescribePad(PadSignals pad)
+    {
+        var liveness = pad.Liveness is { } l
+            ? $"MiniFASNet bona fide {l.BonaFide:0.00}"
+            : _session?.LivenessAvailable == false ? "MiniFASNet: model not installed" : "MiniFASNet: —";
+        var motion = pad.Motion is { } m ? $"motion {m.Jitter:0.000} · non-rigid {m.NonRigidity:0.000}" : "motion: collecting";
+        return $"{liveness}\n{motion} · texture peak {pad.Texture.PeakShare:0.000}";
     }
 
     // ---------------------------------------------------------------- enrolment

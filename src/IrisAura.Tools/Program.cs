@@ -5,8 +5,8 @@ using System.Text.Json;
 //
 //   cameras [--probe] [--seconds N] [--delay N] [--with-holder] [--label TEXT] [--out FILE]
 //                                                          Phase 0B camera feasibility report (frames are never stored)
-//   face models [--time] | vault-check | bench --dataset DIR [--out FILE]
-//                                                          Phase 6: model metadata, TPM key check, consented-dataset benchmark
+//   face models [--time] | vault-check | bench --dataset DIR [--out FILE] | pad-bench --dataset DIR [--threshold T] [--out FILE]
+//                                                          Phase 6/7: model metadata, TPM key check, consented-dataset benchmarks
 //
 //   update-key create  [--name NAME]                       create a non-exportable ECDSA P-256 CNG key in your
 //                                                          user profile and print its public key (SPKI, base64)
@@ -34,6 +34,22 @@ if (args.ElementAtOrDefault(0) == "face" && args.ElementAtOrDefault(1) == "bench
     }
 
     return await IrisAura.Tools.FaceBench.RunAsync(args[datasetIndex + 1], outIndex >= 0 && outIndex + 1 < args.Length ? args[outIndex + 1] : null);
+}
+
+if (args.ElementAtOrDefault(0) == "face" && args.ElementAtOrDefault(1) == "pad-bench")
+{
+    var datasetIndex = Array.IndexOf(args, "--dataset");
+    var outIndex = Array.IndexOf(args, "--out");
+    var thresholdIndex = Array.IndexOf(args, "--threshold");
+    if (datasetIndex < 0 || datasetIndex + 1 >= args.Length)
+    {
+        Console.Error.WriteLine("usage: IrisAura.Tools face pad-bench --dataset DIR [--threshold T] [--out FILE]   (DIR\\<camera>\\<condition>\\bona-fide|attack-<instrument>\\<image or frame folder>)");
+        return 2;
+    }
+
+    double? threshold = thresholdIndex >= 0 && thresholdIndex + 1 < args.Length
+        && double.TryParse(args[thresholdIndex + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var t) ? t : null;
+    return await IrisAura.Tools.PadBench.RunAsync(args[datasetIndex + 1], threshold, outIndex >= 0 && outIndex + 1 < args.Length ? args[outIndex + 1] : null);
 }
 
 if (args.ElementAtOrDefault(0) == "face" && args.ElementAtOrDefault(1) == "vault-check")
@@ -121,7 +137,7 @@ catch (Exception ex) when (ex is CryptographicException or IOException or Argume
 
 int Usage()
 {
-    Console.Error.WriteLine("usage: IrisAura.Tools cameras [--probe] [--seconds N] [--delay N] [--with-holder] [--label T] [--out F] | face models [--time]|vault-check|bench --dataset DIR [--out F] | update-key create|public [--name NAME] | update-manifest write --msi F --version V --out M | update-manifest sign --manifest M [--name NAME]");
+    Console.Error.WriteLine("usage: IrisAura.Tools cameras [--probe] [--seconds N] [--delay N] [--with-holder] [--label T] [--out F] | face models [--time]|vault-check|bench --dataset DIR [--out F]|pad-bench --dataset DIR [--threshold T] [--out F] | update-key create|public [--name NAME] | update-manifest write --msi F --version V --out M | update-manifest sign --manifest M [--name NAME]");
     return 2;
 }
 

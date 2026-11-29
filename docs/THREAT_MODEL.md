@@ -30,7 +30,7 @@ mitigated and how the mitigation is tested. Status: ⏳ planned · 🔨 implemen
 | T-03 | Pipe-name injection via crafted SID | 1 | `PipeNames.IslandActivities` accepts only digits/dashes in SID form | `PipeNamesTests` | ✅ |
 | T-04 | Notification content leaks | 1 | "Hide content" option; no persistence; no network | Notification listener deferred (KI-026, T-24) | ⏳ |
 | T-05 | Island depends on Face code (scope creep into Release 1) | — | Architecture rule | `ArchitectureTests` | ✅ |
-| T-06 | Photo/screen replay (RGB) | 2 | Honest tiers; liveness research only; never an auth factor | Phase 7 evaluation | ⏳ |
+| T-06 | Photo/screen replay (RGB) | 2 | Honest tiers; liveness research only; never an auth factor. Phase 7: research signals and an evaluation harness, no decisions (ADR 0013) | `PresentationAttackTests`; no attack dataset yet (KI-063) | 🔨 |
 | T-07 | Virtual/injected camera | 2 | Camera pinning (ID + VID/PID); reject virtual cameras. Phase 6: Face Lab skips cameras flagged virtual (known names or software-device link) when choosing a camera; a name heuristic, not proof | `CameraClassifierTests`; pinning in Phase 8 only | 🔨 |
 | T-08 | Rogue process impersonates broker or provider | 2, 3 | Separate pipes, strict DACLs, token/SID/session validation; PID/path checks supplementary | Phase 8 | ⏳ |
 | T-09 | User locked out by provider bug | 3 | Never filter providers; disabled by default; tested out-of-band recovery | Phase 0C recovery drill | ⏳ |

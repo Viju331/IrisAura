@@ -48,6 +48,7 @@ hashes are in [models/LICENSES/](models/LICENSES/); hashes are checked by `scrip
 | Model | File | Licence | Source | Notes |
 |---|---|---|---|---|
 | YuNet face detector | `face_detection_yunet_2026may.onnx` | MIT — Copyright © 2020 Shiqi Yu | https://github.com/opencv/opencv_zoo (commit 48b10fa), upstream https://github.com/ShiqiYu/libfacedetection.train | Training-data provenance not reviewed (KI-054) |
+| MiniFASNetV2 / V1SE (not yet converted, KI-060) | `minifasnet_v2_2.7_80x80.onnx`, `minifasnet_v1se_4.0_80x80.onnx` | Apache-2.0 — Copyright 2020 Minivision | https://github.com/minivision-ai/Silent-Face-Anti-Spoofing (commit b6d5f04); ONNX conversion by `scripts/models/convert_minifasnet.py` | Research only; training data not stated upstream (KI-054) |
 | SFace face recogniser | `face_recognition_sface_2021dec.onnx` | Apache-2.0 | https://github.com/opencv/opencv_zoo (commit 48b10fa), upstream https://github.com/zhongyy/SFace | Training-data provenance not reviewed (KI-054) |
 
 ## Brand assets

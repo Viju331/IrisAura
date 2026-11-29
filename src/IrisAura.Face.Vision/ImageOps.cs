@@ -91,6 +91,50 @@ public static class ImageOps
         return (sumSq / n) - (mean * mean);
     }
 
+    /// <summary>
+    /// Crops the inclusive pixel rectangle (<paramref name="x0"/>, <paramref name="y0"/>)–(<paramref name="x1"/>,
+    /// <paramref name="y1"/>) and resizes it bilinearly (half-pixel centres, like OpenCV INTER_LINEAR) into planar BGR
+    /// floats 0–255 of <paramref name="outWidth"/> × <paramref name="outHeight"/>.
+    /// </summary>
+    public static void CropResizeToBgrPlanes(ReadOnlySpan<byte> bgra, int width, int height, int x0, int y0, int x1, int y1, int outWidth, int outHeight, Span<float> planes)
+    {
+        var plane = outWidth * outHeight;
+        var sx = (float)(x1 - x0 + 1) / outWidth;
+        var sy = (float)(y1 - y0 + 1) / outHeight;
+        for (var y = 0; y < outHeight; y++)
+        {
+            var fy = y0 + ((y + 0.5f) * sy) - 0.5f;
+            for (var x = 0; x < outWidth; x++)
+            {
+                var fx = x0 + ((x + 0.5f) * sx) - 0.5f;
+                SampleClamped(bgra, width, height, Math.Clamp(fx, x0, x1), Math.Clamp(fy, y0, y1), out var b, out var g, out var r);
+                var o = (y * outWidth) + x;
+                planes[o] = b;
+                planes[plane + o] = g;
+                planes[(2 * plane) + o] = r;
+            }
+        }
+    }
+
+    private static void SampleClamped(ReadOnlySpan<byte> bgra, int width, int height, float x, float y, out float b, out float g, out float r)
+    {
+        var x0 = Math.Clamp((int)MathF.Floor(x), 0, width - 1);
+        var y0 = Math.Clamp((int)MathF.Floor(y), 0, height - 1);
+        var x1 = Math.Min(x0 + 1, width - 1);
+        var y1 = Math.Min(y0 + 1, height - 1);
+        var ax = Math.Clamp(x - x0, 0, 1);
+        var ay = Math.Clamp(y - y0, 0, 1);
+        b = g = r = 0;
+        Span<(int X, int Y, float W)> taps = [(x0, y0, (1 - ax) * (1 - ay)), (x1, y0, ax * (1 - ay)), (x0, y1, (1 - ax) * ay), (x1, y1, ax * ay)];
+        foreach (var (px, py, w) in taps)
+        {
+            var o = ((py * width) + px) * 4;
+            b += bgra[o] * w;
+            g += bgra[o + 1] * w;
+            r += bgra[o + 2] * w;
+        }
+    }
+
     private static void Sample(ReadOnlySpan<byte> bgra, int width, int height, float x, float y, out float b, out float g, out float r)
     {
         if (x < -1 || y < -1 || x > width || y > height)

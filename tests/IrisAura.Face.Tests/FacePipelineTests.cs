@@ -7,6 +7,7 @@ using IrisAura.Face.Vision;
 namespace IrisAura.Face.Tests;
 
 /// <summary>Face Lab pipeline (BLUEPRINT §7.2–§7.6, §13; Phase 6): geometry, decoding, quality, models, matching, vault.</summary>
+[Collection(FaceModelsCollection.Name)] // tests change the static FaceModels.Folder
 public sealed class FacePipelineTests
 {
     // ---------------------------------------------------------------- alignment geometry

@@ -6,9 +6,11 @@ ONNX models for IrisAura Face Lab (Phase 6+).
 |---|---|---|---|
 | `face_detection_yunet_2026may.onnx` | YuNet face detector (dynamic shape) | MIT | BGR 1×3×H×W (H, W multiples of 32) → `cls_*`, `obj_*`, `bbox_*`, `kps_*` at strides 8/16/32 |
 | `face_recognition_sface_2021dec.onnx` | SFace (MobileFaceNet) | Apache-2.0 | RGB 1×3×112×112 aligned face → `fc1` 128-d |
+| `minifasnet_v2_2.7_80x80.onnx`, `minifasnet_v1se_4.0_80x80.onnx` | MiniFASNet presentation-attack research (optional; **not yet converted**, KI-060) | Apache-2.0 | BGR 0–255 1×3×80×80 crop → `prob` [attack, bona fide, attack] |
 
-`IrisAura.Tools face models` prints the live input/output names and shapes. Both come from opencv_zoo commit
-`48b10fa505aeb51fbd127fc60a5c660040e823b7`; see `LICENSES/` and ADR 0012.
+`IrisAura.Tools face models` prints the live input/output names and shapes. YuNet and SFace come from opencv_zoo commit
+`48b10fa505aeb51fbd127fc60a5c660040e823b7` (ADR 0012); MiniFASNet is converted from the official weights with
+`scripts/models/convert_minifasnet.py` (ADR 0013). See `LICENSES/`.
 
 Rules (BLUEPRINT §4, §13):
 
