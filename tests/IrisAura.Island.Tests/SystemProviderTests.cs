@@ -530,6 +530,103 @@ public sealed class SystemProviderTests
         store.Load().Providers.Should().BeEmpty();
     }
 
+    // ---------------------------------------------------------------- settings window (§8.7)
+
+    [Fact]
+    public void Shell_settings_round_trip_and_out_of_range_values_are_clamped()
+    {
+        using var dir = new TempDir();
+        var store = new IslandSettingsStore(dir.File("island-settings.json"));
+        var defaults = store.Load();
+        defaults.HoverDelayMs.Should().Be(150);
+        defaults.HideWhenSourceAppInFront.Should().BeTrue();
+        defaults.AutoHideWhenIdle.Should().BeFalse();
+        defaults.CallApps.Should().BeNull();
+
+        store.Save(new IslandSettings
+        {
+            Monitor = "FollowCursor",
+            AutoHideWhenIdle = true,
+            ShowOverFullscreen = true,
+            ReducedMotion = "On",
+            HoverDelayMs = 320,
+            CallApps = [new("Signal", ["Signal"])],
+        });
+        var loaded = store.Load();
+        loaded.Monitor.Should().Be("FollowCursor");
+        loaded.AutoHideWhenIdle.Should().BeTrue();
+        loaded.HoverDelayMs.Should().Be(320);
+        loaded.CallApps.Should().ContainSingle(a => a.Name == "Signal");
+
+        File.WriteAllText(dir.File("island-settings.json"), """{ "Monitor": "Sideways", "HoverDelayMs": 5000, "ReducedMotion": "Maybe", "CallApps": [ { "Name": " ", "Processes": ["x"] } ] }""");
+        var clamped = store.Load();
+        clamped.Monitor.Should().Be("Primary");
+        clamped.HoverDelayMs.Should().Be(IslandSettings.MaxHoverDelayMs);
+        clamped.ReducedMotion.Should().Be("FollowWindows");
+        clamped.CallApps.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Options_follow_the_saved_settings()
+    {
+        var options = new IrisAura.Island.Shell.IslandOptions();
+        options.Apply(new IslandSettings { Monitor = "FollowCursor", HoverDelayMs = 400, ReducedMotion = "Off", AutoHideWhenIdle = true, ShowOverFullscreen = true });
+
+        options.Monitor.Should().Be(IrisAura.Island.Shell.MonitorMode.FollowCursor);
+        options.HoverDelay.Should().Be(TimeSpan.FromMilliseconds(400));
+        options.ReducedMotion.Should().Be(IrisAura.Island.Shell.ReducedMotionMode.Off);
+        options.AutoHideWhenIdle.Should().BeTrue();
+        options.ShowOverFullscreen.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Call_app_text_parses_formats_and_keeps_store_prefixes()
+    {
+        var apps = IrisAura.Island.Settings.CallAppList.Parse(
+            "# my apps\nMicrosoft Teams: ms-teams\nSignal: Signal.exe, signal\nbroken line\nEmpty:\nBad: C:\\x.exe\n", out var errors);
+
+        apps.Select(a => a.Name).Should().Equal("Microsoft Teams", "Signal");
+        apps[1].Processes.Should().Equal("Signal"); // ".exe" stripped, duplicates (any case) removed
+        errors.Should().HaveCount(3);
+
+        var callApps = IrisAura.Island.Settings.CallAppList.ToCallApps(apps);
+        callApps[0].PackageFamilyPrefixes.Should().Contain("MSTeams_", "a built-in app keeps its Store package prefixes");
+        callApps[1].PackageFamilyPrefixes.Should().BeEmpty();
+        IrisAura.Island.Settings.CallAppList.ToCallApps(null).Should().BeSameAs(CallApp.Defaults);
+        IrisAura.Island.Settings.CallAppList.Format(callApps).Should().Be($"Microsoft Teams: ms-teams{Environment.NewLine}Signal: Signal");
+    }
+
+    [Fact]
+    public void Changing_call_apps_ends_a_shown_call_and_detects_with_the_new_list()
+    {
+        var time = new ManualTimeProvider();
+        var source = new FakeCapabilitySource();
+        var sink = new RecordingSink();
+        var provider = new CallProvider(source, new FakeAudio { Playing = true }, time);
+        provider.Start(sink);
+        source.Raise(new CapabilitySnapshot([User("Signal")], []));
+        sink.Started.Should().BeEmpty("Signal is not a built-in call app");
+
+        provider.SetApps([new CallApp("Signal", ["Signal"], [])]);
+        sink.Started.Should().ContainSingle(s => s.Id == CallProvider.ActivityId);
+
+        provider.SetApps([new CallApp("Zoom", ["Zoom"], [])]);
+        sink.Ended.Should().Contain(CallProvider.ActivityId);
+        provider.SetApps([]);
+        provider.Apps.Should().BeSameAs(CallApp.Defaults);
+        provider.Stop();
+    }
+
+    [Fact]
+    public void Idle_lip_is_thin_and_still_reachable_at_the_top_edge()
+    {
+        var lip = IrisAura.Island.Shell.IslandLayout.IdleLip;
+        lip.Height.Should().Be(4);
+        var rect = IrisAura.Island.Shell.IslandLayout.PillRect(lip);
+        IrisAura.Island.Shell.IslandLayout.IsOverInteractiveArea(lip, new System.Windows.Point(rect.Left + (rect.Width / 2), 0)).Should().BeTrue();
+        IrisAura.Island.Shell.IslandLayout.IsOverInteractiveArea(lip, new System.Windows.Point(rect.Left + (rect.Width / 2), rect.Bottom + 4)).Should().BeFalse();
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private static CapabilityUser User(string process) => new($"C:#Apps#{process}.exe", process, process, null);

@@ -636,3 +636,23 @@ only. Design: [ADR 0013](DECISIONS/0013-presentation-attack-research.md); protoc
 - `pad-bench` end to end on a dataset with no faces: classes parsed, wrong folders skipped, items counted as not
   processed, missing models reported.
 - **Not tested:** any real face or attack; MiniFASNet inference (no converted model).
+
+---
+
+## Island fixes — settings window — 2026-11-29
+
+- **Settings window (BLUEPRINT §8.7, KI-019):** menu and tray "Settings…", `IrisAura.Island.exe --settings` (forwarded
+  to the running instance). Sections: General (display, auto-hide lip, full-screen, hide-while-in-front, hover delay
+  100–500 ms, animations), Activities (each provider; re-enabling retries a failed one), Calls (editable app list,
+  KI-031), External apps (allow/block), Privacy and data (what is stored, open folder, reset), About. Changes apply at
+  once and are saved in `island-settings.json`; values out of range are clamped on load.
+- **Auto-hide lip (KI-015, partly):** with nothing to show, the idle pill can shrink to a 4 px line that grows back
+  when the cursor reaches the top edge. S/M/L sizes not built.
+- Bug found and fixed while checking the render: building the window raised the slider's change event and saved a
+  100 ms hover delay; saves are now suppressed until loading finishes.
+- Tests: 5 new (settings round trip and clamping, options from settings, call-app text parsing, changing call apps
+  during a call, lip geometry). Render: `--settings-snapshot` → `docs/evidence/island-settings-2026-11-29.png`.
+- Self-test (Release, machine load 26 %): 56 pass, 16 info, 15 fail, 2 inconclusive — every functional check passes;
+  fails are the known performance budgets (startup 2489 ms, idle CPU 0.47 %, working set 156 MB with a real Brave
+  media session, 1–5 dropped frames per transition; KI-011/012/017/022). `docs/evidence/island-selftest-2026-11-29-settings.json`.
+- **Not tested by hand:** opening the window from the tray, the lip with a real cursor, multi-monitor "follow pointer".

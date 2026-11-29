@@ -32,7 +32,22 @@ public sealed class CallProvider : IActivityProvider
         _detector = new CallDetector(Apps);
     }
 
-    public IReadOnlyList<CallApp> Apps { get; }
+    public IReadOnlyList<CallApp> Apps { get; private set; }
+
+    /// <summary>Replaces the call apps (Settings → Calls) and re-evaluates; an empty list restores the defaults.</summary>
+    public void SetApps(IReadOnlyList<CallApp> apps)
+    {
+        IActivitySink? endActive;
+        lock (_gate)
+        {
+            endActive = _detector.ActiveApp is not null ? _sink : null; // the new detector would forget a shown call
+            Apps = apps.Count == 0 ? CallApp.Defaults : apps;
+            _detector = new CallDetector(Apps);
+        }
+
+        endActive?.End(ActivityId, null, TimeSpan.Zero);
+        Evaluate();
+    }
 
     public string Id => ProviderId;
 

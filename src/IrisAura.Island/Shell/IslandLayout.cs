@@ -73,6 +73,9 @@ public static class IslandLayout
     public const double GenericExpandedMax = 200;
 
     public static PillGeometry Idle { get; } = new(120, 32, 16);
+
+    /// <summary>Auto-hidden idle pill (§8.1 "4 px lip"): a thin bar that grows back to <see cref="Idle"/> when the cursor reaches it.</summary>
+    public static PillGeometry IdleLip { get; } = new(120, 4, 2);
     public static PillGeometry Compact { get; } = new(300, 36, 18);
     public static PillGeometry Split { get; } = new(260, 36, 18, BubbleSize, SplitGap);
     public static PillGeometry Banner { get; } = new(380, 72, 28);

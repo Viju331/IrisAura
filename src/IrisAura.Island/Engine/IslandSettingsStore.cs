@@ -4,12 +4,52 @@ using Serilog;
 
 namespace IrisAura.Island.Engine;
 
+/// <summary>A call app the user added or changed (Settings → Calls): display name and process names.</summary>
+public sealed record CallAppSetting(string Name, List<string> Processes);
+
 /// <summary>
-/// User settings for the Island (BLUEPRINT §8.7). Phase 4 stores only which providers are switched on;
-/// the settings window (later phase) adds the rest. Never stores activity or notification content.
+/// User settings for the Island (BLUEPRINT §8.7), edited in the settings window. Never stores activity or
+/// notification content. Values outside their range are clamped when applied (<see cref="Normalized"/>).
 /// </summary>
 public sealed record IslandSettings
 {
+    public const int MinHoverDelayMs = 100;
+    public const int MaxHoverDelayMs = 500;
+
+    /// <summary>"Primary" or "FollowCursor".</summary>
+    public string Monitor { get; init; } = "Primary";
+
+    /// <summary>Show over full-screen apps (off: the Island hides over full-screen video and games).</summary>
+    public bool ShowOverFullscreen { get; init; }
+
+    /// <summary>Hover delay before the panel opens, 100–500 ms.</summary>
+    public int HoverDelayMs { get; init; } = 150;
+
+    /// <summary>"FollowWindows", "On" or "Off".</summary>
+    public string ReducedMotion { get; init; } = "FollowWindows";
+
+    /// <summary>With nothing to show, shrink the pill to a 4 px lip until the cursor reaches it (KI-015).</summary>
+    public bool AutoHideWhenIdle { get; init; }
+
+    /// <summary>Hide an activity while its own app is in front (owner request 2026-11-25).</summary>
+    public bool HideWhenSourceAppInFront { get; init; } = true;
+
+    /// <summary>Call apps; <see langword="null"/> = the built-in list.</summary>
+    public List<CallAppSetting>? CallApps { get; init; }
+
+    /// <summary>Settings with every value inside its allowed range.</summary>
+    public IslandSettings Normalized() => this with
+    {
+        Monitor = Monitor is "FollowCursor" ? "FollowCursor" : "Primary",
+        HoverDelayMs = Math.Clamp(HoverDelayMs, MinHoverDelayMs, MaxHoverDelayMs),
+        ReducedMotion = ReducedMotion is "On" or "Off" ? ReducedMotion : "FollowWindows",
+        CallApps = CallApps?.Where(a => !string.IsNullOrWhiteSpace(a.Name) && a.Processes is { Count: > 0 })
+            .Select(a => a with { Name = a.Name.Trim(), Processes = [.. a.Processes.Select(p => p.Trim()).Where(p => p.Length > 0)] })
+            .Where(a => a.Processes.Count > 0)
+            .Take(32)
+            .ToList(),
+    };
+
     /// <summary>Provider id → enabled. Providers not listed use their default.</summary>
     public Dictionary<string, bool> Providers { get; init; } = new(StringComparer.Ordinal);
 
@@ -54,11 +94,13 @@ public sealed class IslandSettingsStore(string path)
             var loaded = JsonSerializer.Deserialize<IslandSettings>(File.ReadAllText(path), JsonOptions);
             return loaded is null
                 ? new IslandSettings()
-                : loaded with
+                : (loaded with
                 {
                     Providers = new Dictionary<string, bool>(loaded.Providers ?? [], StringComparer.Ordinal),
                     SdkBlockedApps = loaded.SdkBlockedApps ?? [],
-                };
+                    Monitor = loaded.Monitor ?? "Primary",
+                    ReducedMotion = loaded.ReducedMotion ?? "FollowWindows",
+                }).Normalized();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {

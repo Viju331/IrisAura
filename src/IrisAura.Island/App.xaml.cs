@@ -27,6 +27,7 @@ namespace IrisAura.Island;
 /// <list type="bullet">
 /// <item><c>--debug</c>: show the debug panel (always shown in Debug builds).</item>
 /// <item><c>--quit</c>: ask the running instance to exit.</item>
+/// <item><c>--settings</c>: open the settings window (in the running instance, if there is one).</item>
 /// <item><c>--selftest &lt;report.json&gt;</c> / <c>--perf &lt;report.json&gt;</c>: integration self-test, then exit (0 = all passed).</item>
 /// </list>
 /// A second launch shows a hidden Island again (and its debug panel when started with <c>--debug</c>).
@@ -37,6 +38,7 @@ public partial class App : Application
     private const string QuitEventName = @"Local\IrisAura.Island.Quit";
     private const string ShowEventName = @"Local\IrisAura.Island.Show";
     private const string ShowDebugEventName = @"Local\IrisAura.Island.ShowDebug";
+    private const string ShowSettingsEventName = @"Local\IrisAura.Island.ShowSettings";
 
     private readonly List<RegisteredWaitHandle> _waits = [];
     private readonly List<EventWaitHandle> _events = [];
@@ -48,6 +50,8 @@ public partial class App : Application
     private IslandController? _controller;
     private DebugActivityProvider? _debugProvider;
     private DebugPanelWindow? _debugPanel;
+    private Settings.SettingsWindow? _settingsWindow;
+    private CallProvider? _calls;
     private CoreAudioLevelMeter? _levels;
     private CapabilityUsageMonitor? _capabilities;
     private TimerProvider? _timers;
@@ -62,6 +66,7 @@ public partial class App : Application
         var args = e.Args;
         var quit = args.Contains("--quit", StringComparer.OrdinalIgnoreCase);
         var debug = args.Contains("--debug", StringComparer.OrdinalIgnoreCase);
+        var openSettings = args.Contains("--settings", StringComparer.OrdinalIgnoreCase);
         var perfOnly = args.Contains("--perf", StringComparer.OrdinalIgnoreCase);
         var selfTestIndex = Array.FindIndex(args, a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase)
             || a.Equals("--perf", StringComparison.OrdinalIgnoreCase));
@@ -90,6 +95,15 @@ public partial class App : Application
 
                 Shutdown(code);
             }));
+            return;
+        }
+
+        var settingsShotIndex = Array.FindIndex(args, a => a.Equals("--settings-snapshot", StringComparison.OrdinalIgnoreCase));
+        if (settingsShotIndex >= 0 && settingsShotIndex + 1 < args.Length)
+        {
+            // Diagnostic only: renders the settings window with sample data to a PNG; reads and writes no settings.
+            Settings.SettingsSnapshot.Render(args[settingsShotIndex + 1]);
+            Shutdown(0);
             return;
         }
 
@@ -128,7 +142,7 @@ public partial class App : Application
         if (!createdNew)
         {
             // Another instance owns the session: forward the request and exit.
-            Signal(quit ? QuitEventName : debug ? ShowDebugEventName : ShowEventName);
+            Signal(quit ? QuitEventName : debug ? ShowDebugEventName : openSettings ? ShowSettingsEventName : ShowEventName);
             if (selfTestPath is not null)
             {
                 File.WriteAllText(selfTestPath, "{ \"error\": \"IrisAura Island is already running; run 'IrisAura.Island.exe --quit' first.\" }");
@@ -160,20 +174,26 @@ public partial class App : Application
         DispatcherUnhandledException += (_, ex) =>
             Log.Error("Unhandled UI exception: {Type}: {Message}", ex.Exception.GetType().Name, ex.Exception.Message);
 
+        // The self-test must not change the user's real persisted state, settings or timer.
+        string StatePath(string defaultPath, string name) => selfTestPath is null
+            ? defaultPath
+            : Path.Combine(Path.GetTempPath(), $"irisaura-selftest-{name}-{Environment.ProcessId}.json");
+        var settingsStore = new IslandSettingsStore(StatePath(IslandSettingsStore.DefaultPath, "settings"));
+        var settings = settingsStore.Load();
+
         _options = new IslandOptions();
+        if (selfTestPath is null)
+        {
+            _options.Apply(settings); // the self-test keeps the blueprint defaults it measures against
+        }
+
         _island = new IslandWindow(_options);
         _manager = new ActivityManager(TimeProvider.System);
         _host = new ActivityProviderHost(_manager, SynchronizationContext.Current);
         _levels = new CoreAudioLevelMeter();
         var visuals = new AppVisualsResolver();
 
-        // The self-test must not change the user's real persisted state, settings or timer.
-        string StatePath(string defaultPath, string name) => selfTestPath is null
-            ? defaultPath
-            : Path.Combine(Path.GetTempPath(), $"irisaura-selftest-{name}-{Environment.ProcessId}.json");
         var statePath = StatePath(IslandStateStore.DefaultPath, "state");
-        var settingsStore = new IslandSettingsStore(StatePath(IslandSettingsStore.DefaultPath, "settings"));
-        var settings = settingsStore.Load();
 
         // Providers (BLUEPRINT §8.6). Each can be switched off in the Activities menu (island-settings.json).
         _debugProvider = new DebugActivityProvider();
@@ -190,7 +210,8 @@ public partial class App : Application
         Add(new PrivacyProvider(_capabilities));
         Add(_timers);
         Add(new DownloadsProvider());
-        Add(new CallProvider(_capabilities, new AudioSessionActivity()), enabledByDefault: false); // beta (§8.6.8)
+        _calls = new CallProvider(_capabilities, new AudioSessionActivity(), apps: Settings.CallAppList.ToCallApps(settings.CallApps));
+        Add(_calls, enabledByDefault: false); // beta (§8.6.8)
 
         // Activity SDK (§8.6.14): the per-user pipe. The self-test uses its own pipe name so it never collides with
         // (or is mistaken for) a running Island.
@@ -212,7 +233,7 @@ public partial class App : Application
                 _ => null,
             },
             settingsStore)
-        { DebugMenuEnabled = debug, TimerProviderId = TimerProvider.ProviderId };
+        { DebugMenuEnabled = debug, TimerProviderId = TimerProvider.ProviderId, HideWhenSourceAppInFront = selfTestPath is not null || settings.HideWhenSourceAppInFront };
         _controller.HiddenProviders.Add(DebugActivityProvider.ProviderId);
         _controller.SdkApps = () => sdk.Apps;
         _controller.SetSdkAppBlocked = (key, blocked) =>
@@ -227,6 +248,7 @@ public partial class App : Application
             new CameraMirrorView(enabled: settings.CameraMirror && selfTestPath is null));
         _controller.QuitRequested += (_, _) => Shutdown(0);
         _controller.DebugPanelRequested += (_, _) => ShowDebugPanel();
+        _controller.SettingsRequested += (_, _) => ShowSettings();
         var timers = _timers;
         _controller.StartTimerRequested += (_, duration) => timers.StartTimer(duration);
         _island.TimerHotkeyPressed += (_, _) => timers.StartOrToggle();
@@ -276,10 +298,66 @@ public partial class App : Application
             ShowDebugPanel();
         });
 
+        Listen(ShowSettingsEventName, () =>
+        {
+            _controller.ShowAgain();
+            ShowSettings();
+        });
+
         if (debug && selfTestPath is null)
         {
             ShowDebugPanel();
         }
+
+        if (openSettings && selfTestPath is null)
+        {
+            ShowSettings();
+        }
+    }
+
+    /// <summary>Opens (or brings forward) the settings window (BLUEPRINT §8.7).</summary>
+    private void ShowSettings()
+    {
+        if (_island is null || _controller is null || _host is null || _options is null || _calls is null)
+        {
+            return;
+        }
+
+        if (_settingsWindow is not null)
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        var controller = _controller;
+        var island = _island;
+        var options = _options;
+        var calls = _calls;
+        var host = _host;
+        _settingsWindow = new Settings.SettingsWindow(new Settings.SettingsContext
+        {
+            Get = () => controller.Settings,
+            SaveAndApply = change =>
+            {
+                controller.SaveSettings(s => change(s).Normalized());
+                options.Apply(controller.Settings);
+                controller.HideWhenSourceAppInFront = controller.Settings.HideWhenSourceAppInFront;
+                island.ApplyOptions();
+                controller.Refresh();
+            },
+            Providers = () => host.Providers,
+            SetProviderEnabled = controller.SetProviderEnabled,
+            HiddenProviders = controller.HiddenProviders,
+            SdkApps = () => controller.SdkApps?.Invoke() ?? [],
+            SetSdkAppBlocked = (key, blocked) => controller.SetSdkAppBlocked?.Invoke(key, blocked),
+            SetCallApps = calls.SetApps,
+            DataFolder = Path.GetDirectoryName(IslandSettingsStore.DefaultPath)!,
+            NoticesPath = Path.Combine(AppContext.BaseDirectory, "THIRD_PARTY_NOTICES.txt"),
+        });
+        island.RegisterOwnedWindow(_settingsWindow);
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+        _settingsWindow.Activate();
     }
 
     protected override void OnExit(ExitEventArgs e)

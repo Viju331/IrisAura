@@ -9,8 +9,8 @@ public enum ReducedMotionMode
 }
 
 /// <summary>
-/// Shell options (BLUEPRINT §8.3, §8.7). Phase 1 keeps them in memory with the blueprint defaults;
-/// the Island settings window and persistence arrive with §8.7.
+/// Shell options (BLUEPRINT §8.3, §8.7) in memory; the persisted values come from <see cref="Engine.IslandSettings"/>
+/// through <see cref="Apply"/>.
 /// </summary>
 public sealed class IslandOptions
 {
@@ -20,6 +20,24 @@ public sealed class IslandOptions
     public bool ShowOverFullscreen { get; set; }
 
     public ReducedMotionMode ReducedMotion { get; set; } = ReducedMotionMode.FollowWindows;
+
+    /// <summary>With nothing to show, shrink the idle pill to a 4 px lip until the cursor reaches it (§8.1, §8.7).</summary>
+    public bool AutoHideWhenIdle { get; set; }
+
+    /// <summary>Copies the persisted user settings into these options (startup and the settings window).</summary>
+    public void Apply(Engine.IslandSettings settings)
+    {
+        Monitor = settings.Monitor == "FollowCursor" ? MonitorMode.FollowCursor : MonitorMode.Primary;
+        ShowOverFullscreen = settings.ShowOverFullscreen;
+        HoverDelay = TimeSpan.FromMilliseconds(Math.Clamp(settings.HoverDelayMs, Engine.IslandSettings.MinHoverDelayMs, Engine.IslandSettings.MaxHoverDelayMs));
+        ReducedMotion = settings.ReducedMotion switch
+        {
+            "On" => ReducedMotionMode.On,
+            "Off" => ReducedMotionMode.Off,
+            _ => ReducedMotionMode.FollowWindows,
+        };
+        AutoHideWhenIdle = settings.AutoHideWhenIdle;
+    }
 
     /// <summary>Hover delay before expanding (100–500 ms in settings; 150 ms default).</summary>
     public TimeSpan HoverDelay { get; set; } = TimeSpan.FromMilliseconds(150);

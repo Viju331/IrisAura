@@ -1,0 +1,123 @@
+<!-- IrisAura Island settings (BLUEPRINT §8.7). Changes apply at once and are saved to island-settings.json.
+     Brand tokens only (IrisAura.Theme). -->
+<Window x:Class="IrisAura.Island.Settings.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="IrisAura Island settings"
+        Width="560" Height="680" MinWidth="460" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Aura.Void}"
+        Foreground="{StaticResource Aura.Frost}"
+        FontFamily="{StaticResource Aura.Font.UI}"
+        FontSize="13">
+  <Window.Resources>
+    <Style x:Key="Section" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,22,0,8" />
+    </Style>
+    <Style x:Key="Note" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource Aura.Mist}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,6" />
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{StaticResource Aura.Frost}" />
+      <Setter Property="Margin" Value="0,4,0,4" />
+    </Style>
+    <Style TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Aura.Frost}" />
+      <Setter Property="Margin" Value="0,3,18,3" />
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Aura.Frost}" />
+      <Setter Property="Background" Value="{StaticResource Aura.Surface}" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="Margin" Value="0,6,8,0" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bg" CornerRadius="9" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                    BorderBrush="{StaticResource Aura.Indigo}" BorderThickness="1">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bg" Property="Background" Value="{StaticResource Aura.Indigo}" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bg" Property="BorderBrush" Value="{StaticResource Aura.Cyan}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,16,24,24" Background="{StaticResource Aura.Void}">
+    <StackPanel>
+      <TextBlock Text="IrisAura Island" FontSize="22" FontWeight="SemiBold" />
+      <Border Height="2" Width="150" Margin="0,6,0,0" HorizontalAlignment="Left" Background="{StaticResource Aura.Ring}" />
+
+      <!-- General -->
+      <TextBlock Text="General" Style="{StaticResource Section}" />
+      <TextBlock Text="Show the Island on" Style="{StaticResource Note}" />
+      <WrapPanel>
+        <RadioButton x:Name="MonitorPrimary" GroupName="Monitor" Content="Main display" Checked="OnShellChanged" />
+        <RadioButton x:Name="MonitorCursor" GroupName="Monitor" Content="The display with the mouse pointer" Checked="OnShellChanged" />
+      </WrapPanel>
+      <CheckBox x:Name="AutoHide" Content="Shrink to a thin line when there is nothing to show" Checked="OnShellChanged" Unchecked="OnShellChanged" />
+      <CheckBox x:Name="OverFullscreen" Content="Show over full-screen apps, video and games" Checked="OnShellChanged" Unchecked="OnShellChanged" />
+      <CheckBox x:Name="HideInFront" Content="Hide an activity while its own app is in front" Checked="OnShellChanged" Unchecked="OnShellChanged" />
+      <TextBlock x:Name="HoverLabel" Style="{StaticResource Note}" Margin="0,10,0,2" />
+      <Slider x:Name="HoverDelay" Minimum="100" Maximum="500" TickFrequency="50" IsSnapToTickEnabled="True"
+              AutomationProperties.Name="Hover delay in milliseconds" ValueChanged="OnHoverDelayChanged" />
+      <TextBlock Text="Animations" Style="{StaticResource Note}" Margin="0,10,0,2" />
+      <WrapPanel>
+        <RadioButton x:Name="MotionWindows" GroupName="Motion" Content="Follow Windows" Checked="OnShellChanged" />
+        <RadioButton x:Name="MotionReduced" GroupName="Motion" Content="Reduced" Checked="OnShellChanged" />
+        <RadioButton x:Name="MotionFull" GroupName="Motion" Content="Full" Checked="OnShellChanged" />
+      </WrapPanel>
+      <TextBlock Style="{StaticResource Note}" Text="Keyboard: Ctrl+Alt+Shift+I moves focus to the Island; Ctrl+Alt+Shift+T starts or pauses a timer." />
+
+      <!-- Activities -->
+      <TextBlock Text="Activities" Style="{StaticResource Section}" />
+      <TextBlock Style="{StaticResource Note}" Text="Each source can be switched off on its own. Switching one on again retries it if it stopped after an error." />
+      <StackPanel x:Name="ProviderList" />
+
+      <!-- Calls -->
+      <TextBlock Text="Calls (beta)" Style="{StaticResource Section}" />
+      <TextBlock Style="{StaticResource Note}" Text="Call detection is in Activities above. An app counts as in a call while it uses the microphone. One app per line, as &quot;Name: process, process&quot; (process names as in Task Manager, without .exe). Calls in a browser tab are not detected." />
+      <TextBox x:Name="CallApps" AcceptsReturn="True" Height="110" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"
+               Background="{StaticResource Aura.Surface}" Foreground="{StaticResource Aura.Frost}" BorderBrush="{StaticResource Aura.Indigo}"
+               CaretBrush="{StaticResource Aura.Frost}" Padding="6" AutomationProperties.Name="Call apps" />
+      <WrapPanel>
+        <Button Content="Save call apps" Click="OnSaveCallApps" />
+        <Button Content="Restore the built-in list" Click="OnResetCallApps" />
+      </WrapPanel>
+      <TextBlock x:Name="CallAppsStatus" Style="{StaticResource Note}" />
+
+      <!-- External apps -->
+      <TextBlock Text="External apps" Style="{StaticResource Section}" />
+      <TextBlock Style="{StaticResource Note}" Text="Apps and scripts that show their own activities through the IrisAura Island SDK. Untick an app to block it. Switch the SDK itself on or off in Activities." />
+      <StackPanel x:Name="SdkList" />
+
+      <!-- Privacy -->
+      <TextBlock Text="Privacy and data" Style="{StaticResource Section}" />
+      <TextBlock Style="{StaticResource Note}" Text="The Island works only on this PC and sends nothing over the network. It keeps activity text, media titles and notification content in memory only. Saved on disk: these settings, quiet mode and hide-until, the timer, the file tray list (paths) and logs without content." />
+      <WrapPanel>
+        <Button Content="Open the data folder" Click="OnOpenData" />
+        <Button Content="Reset settings to defaults" Click="OnResetSettings" />
+      </WrapPanel>
+
+      <!-- About -->
+      <TextBlock Text="About" Style="{StaticResource Section}" />
+      <TextBlock x:Name="AboutText" Style="{StaticResource Note}" />
+      <WrapPanel>
+        <Button x:Name="NoticesButton" Content="Third-party notices" Click="OnNotices" />
+      </WrapPanel>
+    </StackPanel>
+  </ScrollViewer>
+</Window>

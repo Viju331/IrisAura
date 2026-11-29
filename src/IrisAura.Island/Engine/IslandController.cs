@@ -90,6 +90,9 @@ public sealed class IslandController : IDisposable
     /// <summary>The user chose the debug panel (debug builds / --debug).</summary>
     public event EventHandler? DebugPanelRequested;
 
+    /// <summary>The user chose Settings… (BLUEPRINT §8.7).</summary>
+    public event EventHandler? SettingsRequested;
+
     /// <summary>The user chose Start timer (handled by the timer provider).</summary>
     public event EventHandler<TimeSpan>? StartTimerRequested;
 
@@ -454,7 +457,7 @@ public sealed class IslandController : IDisposable
                     $"{a.Display}{(a.Connected ? " · connected" : string.Empty)}{(a.Activities > 0 ? $" · {a.Activities} shown" : string.Empty)}",
                     Checked: !a.Blocked)).ToList()),
             MenuItemSpec.Separator,
-            new(MenuSettings, "Settings (coming in a later update)", Enabled: false),
+            new(MenuSettings, "Settings…"),
             new(MenuNotices, "Third-party notices", Enabled: File.Exists(NoticesPath)),
             new(0, $"IrisAura Island {typeof(IslandController).Assembly.GetName().Version?.ToString(3)}", Enabled: false),
         ]);
@@ -467,7 +470,7 @@ public sealed class IslandController : IDisposable
         items.Add(new MenuItemSpec(MenuQuit, "Quit IrisAura Island"));
 
         var (command, previous) = NativeMenu.Show(owner, x, y, items, openUpwards);
-        if (command != MenuDebug)
+        if (command is not MenuDebug and not MenuSettings) // those open a window that takes the foreground
         {
             NativeMenu.RestoreForeground(previous);
         }
@@ -499,6 +502,9 @@ public sealed class IslandController : IDisposable
                 break;
             case MenuDebug:
                 DebugPanelRequested?.Invoke(this, EventArgs.Empty);
+                break;
+            case MenuSettings:
+                SettingsRequested?.Invoke(this, EventArgs.Empty);
                 break;
             case MenuQuit:
                 QuitRequested?.Invoke(this, EventArgs.Empty);

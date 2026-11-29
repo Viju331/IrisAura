@@ -423,6 +423,7 @@ public partial class IslandWindow : Window
         _morph.ReducedMotion = IsReducedMotion;
         Reposition();
         EvaluateFullscreen();
+        UpdateVisual();
         StatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -549,11 +550,15 @@ public partial class IslandWindow : Window
             PointerOverChanged?.Invoke(this, _hover.IsInside);
         }
 
-        if (change != HoverChange.None)
+        // The auto-hide lip grows back to the idle pill as soon as the cursor reaches it, before the hover delay.
+        if (change != HoverChange.None || (wasInside != _hover.IsInside && _options.AutoHideWhenIdle))
         {
             UpdateVisual();
         }
     }
+
+    /// <summary>Idle, auto-hide on, cursor not on the Island and not in keyboard focus mode: show only the lip.</summary>
+    private bool IsIdleLip => _options.AutoHideWhenIdle && !_hover.IsInside && !_hover.IsPinned && !_focusMode;
 
     private void SetClickThrough(bool clickThrough)
     {
@@ -707,7 +712,9 @@ public partial class IslandWindow : Window
         var bubble = state == IslandVisualState.Split ? p.Secondary : null;
         var target = state == IslandVisualState.Expanded && Dashboard is not null
             ? IslandLayout.Dashboard
-            : IslandLayout.For(state, p.Primary?.ExpandedKind ?? ExpandedKind.Media, p.Primary?.ExpandedHeight ?? 140);
+            : state == IslandVisualState.Idle && IsIdleLip
+                ? IslandLayout.IdleLip
+                : IslandLayout.For(state, p.Primary?.ExpandedKind ?? ExpandedKind.Media, p.Primary?.ExpandedHeight ?? 140);
 
         // The window grows before the panel opens and shrinks after it has closed (OnRendering).
         if (state == IslandVisualState.Expanded && Dashboard is not null)

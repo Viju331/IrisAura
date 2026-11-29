@@ -1,0 +1,612 @@
+{
+  "tool": "IrisAura.Island --selftest",
+  "version": "1.0.0.0",
+  "configuration": "Release",
+  "timestampUtc": "2026-11-29T08:48:21.8386096Z",
+  "machine": {
+    "os": "Microsoft Windows NT 10.0.26300.0",
+    "architecture": "X64",
+    "processors": 4,
+    "monitors": 2,
+    "primaryScalePercent": 100,
+    "primaryBounds": "(0,0 1920x1080)",
+    "primaryWorkArea": "(0,0 1920x1032)",
+    "windowsAnimationsEnabled": true
+  },
+  "summary": {
+    "passed": 56,
+    "failed": 15,
+    "inconclusive": 2,
+    "info": 16
+  },
+  "metrics": {
+    "startupToFirstFrameMs": 2489,
+    "idleCpu": {
+      "MedianPercent": 0.468,
+      "SamplesPercent": [
+        0.039,
+        0.468,
+        4.959
+      ],
+      "MachineLoadPercent": 25.8,
+      "WarmUpSeconds": 5,
+      "SampleSeconds": 10
+    },
+    "workingSetMb": 156,
+    "privateMb": 65.9,
+    "frames: idle\u2192compact (media)": {
+      "Frames": 43,
+      "AverageMs": 17.146962790697675,
+      "P95Ms": 16.665300000000002,
+      "MaxMs": 57.0304,
+      "Dropped": 1,
+      "AverageFps": 58.31936607120333
+    },
+    "frames: compact\u2192expanded (pin)": {
+      "Frames": 48,
+      "AverageMs": 17.433983333333334,
+      "P95Ms": 16.6666,
+      "MaxMs": 36.956999999999994,
+      "Dropped": 2,
+      "AverageFps": 57.35923803988187
+    },
+    "frames: expanded\u2192compact (unpin)": {
+      "Frames": 37,
+      "AverageMs": 17.522908108108105,
+      "P95Ms": 31.7852,
+      "MaxMs": 33.325599999999994,
+      "Dropped": 2,
+      "AverageFps": 57.06815294758553
+    },
+    "frames: compact\u2192split (timer \u002B media)": {
+      "Frames": 26,
+      "AverageMs": 18.211773076923073,
+      "P95Ms": 33.3261,
+      "MaxMs": 53.917699999999996,
+      "Dropped": 2,
+      "AverageFps": 54.90953548433696
+    },
+    "frames: split\u2192expanded generic (pin)": {
+      "Frames": 46,
+      "AverageMs": 18.53035434782609,
+      "P95Ms": 33.328700000000005,
+      "MaxMs": 35.861999999999995,
+      "Dropped": 5,
+      "AverageFps": 53.965508766286284
+    },
+    "frames: expanded\u2192split (unpin)": {
+      "Frames": 38,
+      "AverageMs": 17.173905263157895,
+      "P95Ms": 19.3748,
+      "MaxMs": 33.3133,
+      "Dropped": 1,
+      "AverageFps": 58.22787448031622
+    },
+    "frames: split\u2192banner": {
+      "Frames": 39,
+      "AverageMs": 17.405846153846152,
+      "P95Ms": 20.842699999999997,
+      "MaxMs": 59.4266,
+      "Dropped": 1,
+      "AverageFps": 57.45196132157189
+    },
+    "frames: swap (bubble click)": {
+      "Frames": 13,
+      "AverageMs": 17.64348461538461,
+      "P95Ms": 33.236599999999996,
+      "MaxMs": 33.236599999999996,
+      "Dropped": 1,
+      "AverageFps": 56.678146171195046
+    },
+    "frames: shake": {
+      "Frames": 20,
+      "AverageMs": 17.769585000000003,
+      "P95Ms": 22.1148,
+      "MaxMs": 33.3129,
+      "Dropped": 1,
+      "AverageFps": 56.27593441264947
+    },
+    "frames: split\u2192idle": {
+      "Frames": 34,
+      "AverageMs": 17.19235294117647,
+      "P95Ms": 17.9706,
+      "MaxMs": 33.3081,
+      "Dropped": 1,
+      "AverageFps": 58.16539501146201
+    },
+    "machineLoadDuringTransitionsPercent": 30.5,
+    "mediaWaveformCpu": {
+      "MedianPercent": 1.093,
+      "SamplesPercent": [
+        1.133,
+        0.975,
+        1.093
+      ],
+      "MachineLoadPercent": 24.3,
+      "WarmUpSeconds": 5,
+      "SampleSeconds": 10
+    },
+    "frames: reduced-motion cross-fade": {
+      "Frames": 8,
+      "AverageMs": 19.226,
+      "P95Ms": 33.3116,
+      "MaxMs": 33.3116,
+      "Dropped": 1,
+      "AverageFps": 52.01289919900135
+    },
+    "frames: idle\u2192panel (open)": {
+      "Frames": 49,
+      "AverageMs": 17.804518367346937,
+      "P95Ms": 33.3075,
+      "MaxMs": 33.3332,
+      "Dropped": 3,
+      "AverageFps": 56.165518177339536
+    },
+    "panelOpenMediaCpu": {
+      "MedianPercent": 0.664,
+      "SamplesPercent": [
+        0.663,
+        1.094,
+        0.664
+      ],
+      "MachineLoadPercent": 14.7,
+      "WarmUpSeconds": 2,
+      "SampleSeconds": 10
+    },
+    "frames: panel\u2192compact (close)": {
+      "Frames": 36,
+      "AverageMs": 17.875250000000005,
+      "P95Ms": 31.4623,
+      "MaxMs": 33.3332,
+      "Dropped": 3,
+      "AverageFps": 55.943273520650045
+    }
+  },
+  "checks": [
+    {
+      "Name": "real media session (Windows media controls)",
+      "Outcome": "info",
+      "Detail": "app Brave, paused"
+    },
+    {
+      "Name": "provider media",
+      "Outcome": "info",
+      "Detail": "Running"
+    },
+    {
+      "Name": "provider volume",
+      "Outcome": "info",
+      "Detail": "Running"
+    },
+    {
+      "Name": "provider brightness",
+      "Outcome": "info",
+      "Detail": "Running"
+    },
+    {
+      "Name": "provider power",
+      "Outcome": "info",
+      "Detail": "Running"
+    },
+    {
+      "Name": "provider bluetooth",
+      "Outcome": "info",
+      "Detail": "Running"
+    },
+    {
+      "Name": "provider privacy",
+      "Outcome": "info",
+      "Detail": "Running"
+    },
+    {
+      "Name": "provider timers",
+      "Outcome": "info",
+      "Detail": "Running"
+    },
+    {
+      "Name": "provider downloads",
+      "Outcome": "info",
+      "Detail": "Running"
+    },
+    {
+      "Name": "provider calls",
+      "Outcome": "info",
+      "Detail": "switched off"
+    },
+    {
+      "Name": "provider sdk",
+      "Outcome": "info",
+      "Detail": "Running"
+    },
+    {
+      "Name": "idle CPU with system providers running",
+      "Outcome": "info",
+      "Detail": "skipped: a real activity is showing"
+    },
+    {
+      "Name": "no provider failed at startup",
+      "Outcome": "pass",
+      "Detail": "none faulted"
+    },
+    {
+      "Name": "startup to first frame \u2264 800 ms",
+      "Outcome": "fail",
+      "Detail": "2489 ms"
+    },
+    {
+      "Name": "window is a tool window (no Alt\u002BTab/taskbar)",
+      "Outcome": "pass",
+      "Detail": "exstyle 0x80800A8"
+    },
+    {
+      "Name": "window never activates (WS_EX_NOACTIVATE)",
+      "Outcome": "pass",
+      "Detail": "exstyle 0x80800A8"
+    },
+    {
+      "Name": "window is layered (per-pixel alpha)",
+      "Outcome": "pass",
+      "Detail": "exstyle 0x80800A8"
+    },
+    {
+      "Name": "window is topmost",
+      "Outcome": "pass",
+      "Detail": "exstyle 0x80800A8"
+    },
+    {
+      "Name": "idle pill is click-through",
+      "Outcome": "pass",
+      "Detail": "exstyle 0x80800A8"
+    },
+    {
+      "Name": "focus shortcut registered (Ctrl\u002BAlt\u002BShift\u002BI)",
+      "Outcome": "pass",
+      "Detail": "registered"
+    },
+    {
+      "Name": "timer shortcut registered (Ctrl\u002BAlt\u002BShift\u002BT)",
+      "Outcome": "pass",
+      "Detail": "registered"
+    },
+    {
+      "Name": "placed at top-centre of the work area",
+      "Outcome": "pass",
+      "Detail": "expected (720,0 480x250), actual (720,0 480x250), work area (0,0 1920x1032), scale 1"
+    },
+    {
+      "Name": "idle CPU \u003C 0.3%",
+      "Outcome": "fail",
+      "Detail": "median 0.468% (samples 0.039 / 0.468 / 4.959, 10 s each after 5 s warm-up); whole-machine CPU load 26%"
+    },
+    {
+      "Name": "working set \u003C 120 MB",
+      "Outcome": "fail",
+      "Detail": "156.0 MB working set, 65.9 MB private"
+    },
+    {
+      "Name": "no focus taken: idle\u2192compact (media)",
+      "Outcome": "pass",
+      "Detail": "foreground unchanged True"
+    },
+    {
+      "Name": "no dropped frames (60 fps): idle\u2192compact (media)",
+      "Outcome": "fail",
+      "Detail": "43 frames, avg 17.1 ms (58 fps), p95 16.7 ms, max 57.0 ms, dropped 1"
+    },
+    {
+      "Name": "no focus taken: compact\u2192expanded (pin)",
+      "Outcome": "pass",
+      "Detail": "foreground unchanged True"
+    },
+    {
+      "Name": "no dropped frames (60 fps): compact\u2192expanded (pin)",
+      "Outcome": "fail",
+      "Detail": "48 frames, avg 17.4 ms (57 fps), p95 16.7 ms, max 37.0 ms, dropped 2"
+    },
+    {
+      "Name": "no focus taken: expanded\u2192compact (unpin)",
+      "Outcome": "pass",
+      "Detail": "foreground unchanged True"
+    },
+    {
+      "Name": "no dropped frames (60 fps): expanded\u2192compact (unpin)",
+      "Outcome": "fail",
+      "Detail": "37 frames, avg 17.5 ms (57 fps), p95 31.8 ms, max 33.3 ms, dropped 2"
+    },
+    {
+      "Name": "no focus taken: compact\u2192split (timer \u002B media)",
+      "Outcome": "pass",
+      "Detail": "foreground unchanged True"
+    },
+    {
+      "Name": "no dropped frames (60 fps): compact\u2192split (timer \u002B media)",
+      "Outcome": "fail",
+      "Detail": "26 frames, avg 18.2 ms (55 fps), p95 33.3 ms, max 53.9 ms, dropped 2"
+    },
+    {
+      "Name": "no focus taken: split\u2192expanded generic (pin)",
+      "Outcome": "pass",
+      "Detail": "foreground unchanged True"
+    },
+    {
+      "Name": "no dropped frames (60 fps): split\u2192expanded generic (pin)",
+      "Outcome": "fail",
+      "Detail": "46 frames, avg 18.5 ms (54 fps), p95 33.3 ms, max 35.9 ms, dropped 5"
+    },
+    {
+      "Name": "no focus taken: expanded\u2192split (unpin)",
+      "Outcome": "pass",
+      "Detail": "foreground unchanged True"
+    },
+    {
+      "Name": "no dropped frames (60 fps): expanded\u2192split (unpin)",
+      "Outcome": "fail",
+      "Detail": "38 frames, avg 17.2 ms (58 fps), p95 19.4 ms, max 33.3 ms, dropped 1"
+    },
+    {
+      "Name": "arbiter: timer (60) in the pill, media (50) in the bubble",
+      "Outcome": "pass",
+      "Detail": "main debug:timer, bubble debug:media"
+    },
+    {
+      "Name": "no focus taken: split\u2192banner",
+      "Outcome": "pass",
+      "Detail": "foreground unchanged True"
+    },
+    {
+      "Name": "no dropped frames (60 fps): split\u2192banner",
+      "Outcome": "fail",
+      "Detail": "39 frames, avg 17.4 ms (57 fps), p95 20.8 ms, max 59.4 ms, dropped 1"
+    },
+    {
+      "Name": "transient notification takes the pill",
+      "Outcome": "pass",
+      "Detail": "state Banner"
+    },
+    {
+      "Name": "banner expires and the previous layout returns",
+      "Outcome": "pass",
+      "Detail": "state Split"
+    },
+    {
+      "Name": "no focus taken: swap (bubble click)",
+      "Outcome": "pass",
+      "Detail": "foreground unchanged True"
+    },
+    {
+      "Name": "no dropped frames (60 fps): swap (bubble click)",
+      "Outcome": "fail",
+      "Detail": "13 frames, avg 17.6 ms (57 fps), p95 33.2 ms, max 33.2 ms, dropped 1"
+    },
+    {
+      "Name": "swap puts the bubble activity in the pill",
+      "Outcome": "pass",
+      "Detail": "main debug:media, bubble debug:timer"
+    },
+    {
+      "Name": "no focus taken: shake",
+      "Outcome": "pass",
+      "Detail": "foreground unchanged True"
+    },
+    {
+      "Name": "no dropped frames (60 fps): shake",
+      "Outcome": "fail",
+      "Detail": "20 frames, avg 17.8 ms (56 fps), p95 22.1 ms, max 33.3 ms, dropped 1"
+    },
+    {
+      "Name": "no focus taken: split\u2192idle",
+      "Outcome": "pass",
+      "Detail": "foreground unchanged True"
+    },
+    {
+      "Name": "no dropped frames (60 fps): split\u2192idle",
+      "Outcome": "fail",
+      "Detail": "34 frames, avg 17.2 ms (58 fps), p95 18.0 ms, max 33.3 ms, dropped 1"
+    },
+    {
+      "Name": "CPU with media \u002B waveform \u003C 1.5%",
+      "Outcome": "pass",
+      "Detail": "median 1.093% (samples 1.133 / 0.975 / 1.093, 10 s each after 5 s warm-up); whole-machine CPU load 24% (fake 30 Hz waveform)"
+    },
+    {
+      "Name": "cursor elsewhere: clicks on the pill area pass through to the window below",
+      "Outcome": "pass",
+      "Detail": "WS_EX_TRANSPARENT set"
+    },
+    {
+      "Name": "cursor over pill: the pill receives clicks",
+      "Outcome": "pass",
+      "Detail": "WS_EX_TRANSPARENT cleared"
+    },
+    {
+      "Name": "empty (alpha 0) window area passes clicks even without WS_EX_TRANSPARENT",
+      "Outcome": "pass",
+      "Detail": "probe at (732, 238)"
+    },
+    {
+      "Name": "shadow pixels without WS_EX_TRANSPARENT",
+      "Outcome": "info",
+      "Detail": "shadow catches clicks \u2014 the WS_EX_TRANSPARENT toggle is required (as designed)"
+    },
+    {
+      "Name": "re-placed after WM_DISPLAYCHANGE",
+      "Outcome": "pass",
+      "Detail": "expected (720,0 480x250), actual (720,0 480x250)"
+    },
+    {
+      "Name": "re-placed after work-area change (WM_SETTINGCHANGE)",
+      "Outcome": "pass",
+      "Detail": "expected (720,0 480x250), actual (720,0 480x250); window procedure saw 1 WM_SETTINGCHANGE"
+    },
+    {
+      "Name": "reduced motion: size snaps, content cross-fades",
+      "Outcome": "pass",
+      "Detail": "geometry snapped True (640\u00D7224); cross-fade 8 frames, avg 19.2 ms (52 fps), p95 33.3 ms, max 33.3 ms, dropped 1"
+    },
+    {
+      "Name": "tray icon added to the notification area",
+      "Outcome": "pass",
+      "Detail": "Shell_NotifyIcon NIM_ADD succeeded"
+    },
+    {
+      "Name": "quiet mode suppresses notification banners only",
+      "Outcome": "pass",
+      "Detail": "notification suppressed True; charging HUD still shown True"
+    },
+    {
+      "Name": "a failing provider is disabled and its activities removed",
+      "Outcome": "pass",
+      "Detail": "state Faulted, error \u0022InvalidOperationException: Simulated provider failure (debug panel)\u0022, island Idle"
+    },
+    {
+      "Name": "a failed provider can be restarted",
+      "Outcome": "pass",
+      "Detail": "main debug:media"
+    },
+    {
+      "Name": "mic indicator: dot drawn, pill keeps its activity",
+      "Outcome": "pass",
+      "Detail": "mic dot True, camera dot False, main debug:media"
+    },
+    {
+      "Name": "indicator ended: dot removed",
+      "Outcome": "pass",
+      "Detail": "mic dot False, camera dot False"
+    },
+    {
+      "Name": "no focus taken: idle\u2192panel (open)",
+      "Outcome": "pass",
+      "Detail": "foreground unchanged True"
+    },
+    {
+      "Name": "no dropped frames (60 fps): idle\u2192panel (open)",
+      "Outcome": "fail",
+      "Detail": "49 frames, avg 17.8 ms (56 fps), p95 33.3 ms, max 33.3 ms, dropped 3"
+    },
+    {
+      "Name": "panel opens from the idle pill",
+      "Outcome": "pass",
+      "Detail": "open True, geometry 640\u00D7224"
+    },
+    {
+      "Name": "window grows for the panel, centred at the top of the work area",
+      "Outcome": "pass",
+      "Detail": "expected (590,0 740x290), actual (590,0 740x290)"
+    },
+    {
+      "Name": "camera mirror off by default: no camera opened",
+      "Outcome": "pass",
+      "Detail": "enabled False, camera open False, state Off"
+    },
+    {
+      "Name": "no calendar access: dates only",
+      "Outcome": "pass",
+      "Detail": "5 days, today highlighted"
+    },
+    {
+      "Name": "now card shows the main activity",
+      "Outcome": "pass",
+      "Detail": "now FakeMediaActivity"
+    },
+    {
+      "Name": "panel lists the app using the microphone",
+      "Outcome": "pass",
+      "Detail": "summary \u0027Microphone: Debug panel\u0027"
+    },
+    {
+      "Name": "CPU with the panel open (media card \u002B waveform) \u003C 1.5%",
+      "Outcome": "pass",
+      "Detail": "median 0.664% (samples 0.663 / 1.094 / 0.664, 10 s each after 2 s warm-up); whole-machine CPU load 15% (fake 30 Hz waveform; larger window)"
+    },
+    {
+      "Name": "tray keeps dropped files (missing ones ignored)",
+      "Outcome": "pass",
+      "Detail": "3 items"
+    },
+    {
+      "Name": "tray clears",
+      "Outcome": "pass",
+      "Detail": "0 items"
+    },
+    {
+      "Name": "camera mirror with the real camera",
+      "Outcome": "info",
+      "Detail": "not run (use --test-camera)"
+    },
+    {
+      "Name": "no focus taken: panel\u2192compact (close)",
+      "Outcome": "pass",
+      "Detail": "foreground unchanged True"
+    },
+    {
+      "Name": "no dropped frames (60 fps): panel\u2192compact (close)",
+      "Outcome": "fail",
+      "Detail": "36 frames, avg 17.9 ms (56 fps), p95 31.5 ms, max 33.3 ms, dropped 3"
+    },
+    {
+      "Name": "window shrinks back after the panel closes",
+      "Outcome": "pass",
+      "Detail": "expected (720,0 480x250), actual (720,0 480x250)"
+    },
+    {
+      "Name": "camera released when the panel closes",
+      "Outcome": "pass",
+      "Detail": "camera open False"
+    },
+    {
+      "Name": "click-through restored after the panel closes",
+      "Outcome": "pass",
+      "Detail": "exstyle 0x80800A8, pointer over False"
+    },
+    {
+      "Name": "device banner uses the device view",
+      "Outcome": "pass",
+      "Detail": "transient debug:bluetooth"
+    },
+    {
+      "Name": "policy classifies a borderless monitor-covering window as full screen",
+      "Outcome": "pass",
+      "Detail": "rect (0,0 1920x1080), maximised-with-caption False, shell state AcceptsNotifications"
+    },
+    {
+      "Name": "hides when a borderless window covers the monitor",
+      "Outcome": "inconclusive",
+      "Detail": "Windows did not give the probe window the foreground"
+    },
+    {
+      "Name": "visible again after the full-screen window closes",
+      "Outcome": "pass",
+      "Detail": "hidden False"
+    },
+    {
+      "Name": "policy classifies a maximised window with a title bar as not full screen",
+      "Outcome": "pass",
+      "Detail": "rect (-8,-8 1936x1048), maximised-with-caption True, shell state AcceptsNotifications"
+    },
+    {
+      "Name": "stays visible over a normal maximised window",
+      "Outcome": "inconclusive",
+      "Detail": "Windows did not give the probe window the foreground"
+    },
+    {
+      "Name": "focus mode makes the Island activatable",
+      "Outcome": "pass",
+      "Detail": "focus mode True"
+    },
+    {
+      "Name": "focus mode took the foreground (programmatic call)",
+      "Outcome": "info",
+      "Detail": "no \u2014 Windows refused SetForegroundWindow without user input; the real trigger (WM_HOTKEY) must be checked by hand"
+    },
+    {
+      "Name": "leaving focus mode restores no-activate",
+      "Outcome": "pass",
+      "Detail": "focus mode False"
+    },
+    {
+      "Name": "focus returned to the previous window",
+      "Outcome": "info",
+      "Detail": "yes"
+    }
+  ]
+}
