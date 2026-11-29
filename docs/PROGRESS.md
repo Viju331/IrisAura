@@ -696,3 +696,38 @@ IrisAura Island; Face Lab stays research and the sign-in track is stopped (ADR 0
 - 3 new Island tests (redaction incl. machine names containing the user name, crash report chain/redaction/pruning,
   support bundle contents with a log still open for writing). Found and fixed: the user name was replaced inside the
   machine name before the machine name could match.
+
+---
+
+## Phase 8 — not started (gate failed)
+
+BLUEPRINT §10 Phase 8 starts "only if Phase 0B and 0C pass and the credential lifecycle design is approved". Phase 0B
+ended with outcome (B) and the owner stopped the custom sign-in track (ADR 0011); Phase 0C was therefore not run.
+CLAUDE.md: "Do not bypass a failed gate." Nothing was built for Phase 8.
+
+---
+
+## Phase 10 — Release and handover — 2026-11-29
+
+Scope (BLUEPRINT §10 Phase 10): product scope, support matrix, limitations, privacy notice, retention/deletion
+policy, admin guide, recovery guide, SDK documentation, support runbook, incident response contact; licensing
+verified offline.
+
+- [HANDOVER.md](HANDOVER.md): phase results, documents per audience, the owner's actions, the licensing decision.
+- [PRODUCT.md](PRODUCT.md): what is released (Island) and not (Face Lab, sign-in), support matrix, limitations, honest
+  marketing statements.
+- [ADMIN_GUIDE.md](ADMIN_GUIDE.md): silent install, what the MSI writes, upgrade/rollback/repair/uninstall, switching
+  things off, command line, SDK pipe.
+- [SUPPORT_RUNBOOK.md](SUPPORT_RUNBOOK.md): first response, reading a support file, common problems, escalation.
+- PRIVACY.md: settings fields, crash reports, support files, retention and deletion table. RECOVERY.md (Phase 9),
+  ISLAND_SDK.md (Phase 5), SECURITY.md (Phase 9).
+- Fix found while writing the runbook: keyboard-shortcut conflicts went to a debug trace only; they are now in the
+  Island log.
+
+| Criterion | Status |
+|---|---|
+| Product scope, support matrix, limitations | ✅ PRODUCT.md |
+| Privacy notice, retention/deletion policy | ✅ PRIVACY.md (engineering document; legal review is the owner's) |
+| Admin guide, recovery guide, SDK docs, support runbook | ✅ |
+| Incident response contact | ⏳ owner to name one (GitHub private reporting in place) |
+| Licensing verified offline, never blocking sign-in | ⏳ not built: owner decision on the commercial model (HANDOVER.md) |

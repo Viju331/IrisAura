@@ -6,8 +6,8 @@ its own legal review.
 
 ## Principles
 
-- **Local only.** No cloud processing. No network calls unless a feature explicitly says so (only the
-  updater, from Phase 9, which sends no personal data).
+- **Local only.** No cloud processing and no network calls. (An update check over HTTPS is designed but not built;
+  it would send no personal data and needs the owner's approval first, KI-043.)
 - **No telemetry by default.** Any future telemetry is opt-in and never contains biometric data or
   notification content.
 - **Minimum data, shortest time.**
@@ -23,7 +23,9 @@ its own legal review.
 | Download file names and sizes | File-system events in the Downloads folder (names and sizes only; file contents never read) | In memory while the download shows | Never logged |
 | Volume, brightness, battery level | Windows | Not stored | — |
 | Timer | User | `%LocalAppData%\IrisAura\island-timer.json`: duration and end time only | Deleted when the timer ends or is cancelled |
-| Settings | User | `%LocalAppData%\IrisAura\island-settings.json`: provider id → on/off, camera mirror switch, blocked SDK apps (program path + app name) | — |
+| Settings | User | `%LocalAppData%\IrisAura\island-settings.json`: provider id → on/off, display and animation choices, hover delay, auto-hide, call app names and process names, camera mirror switch, blocked SDK apps (program path + app name) | *Settings → Reset settings to defaults* |
+| Crash reports | Island, on an unhandled error | `%LocalAppData%\IrisAura\crash\`: version, Windows build, error types, messages and stack traces, redacted (profile path, user/PC names, SIDs, emails); newest 10 | Never uploaded |
+| Support file | User, on request (*Settings → Create a support file…*) | Where the user saves it: redacted system facts, settings, last 7 logs, crash reports | Never sent by IrisAura; tray list, timers, content and Face data excluded |
 | SDK activities (other apps' text, icons, links) | Apps of the same user, through the per-user pipe | In memory only, until their TTL / end | Never logged (logs carry program file names and error codes) |
 | Quiet mode, hide-until | User | `%LocalAppData%\IrisAura\island-state.json` | — |
 | File tray paths | User (files dropped on the Island) | `%LocalAppData%\IrisAura\island-shelf.json`: paths only, max 30 | Files are never copied, opened (except by the user's click) or read; paths never logged; "Clear tray" deletes the list |
@@ -38,6 +40,20 @@ timer, logs) stays until the user deletes it.
 Call detection (beta, off by default) uses only which known call app holds the microphone and whether it
 plays audio; it never records or analyses audio. The `--system-probe --probe-mic` diagnostic opens the
 microphone for a few seconds with a visible notice and discards the audio unread.
+
+## Retention and deletion (Island)
+
+| Data | Kept | Deleted by |
+|---|---|---|
+| Media, notification, device, download and SDK content | Only while shown (memory) | Automatically when the activity ends or the Island quits |
+| Camera mirror frames | Not kept | — |
+| Timer | Until it ends or is cancelled | Automatically |
+| Settings, quiet mode, hide-until | Until changed | *Reset settings to defaults*; deleting `%LocalAppData%\IrisAura` |
+| File tray list | Up to 30 paths, until removed | *Clear tray*; deleting `island-shelf.json` |
+| Logs | 7 daily files, 5 MB each | Automatic rotation; deleting `%LocalAppData%\IrisAura\logs` |
+| Crash reports | Newest 10 | Automatic pruning; deleting `%LocalAppData%\IrisAura\crash` |
+| Support files | Wherever the user saved them | The user |
+| Everything above | — | Uninstall removes the program; each user deletes `%LocalAppData%\IrisAura` for their own data |
 
 ## IrisAura Face Lab (Phase 6+)
 

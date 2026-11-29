@@ -247,13 +247,13 @@ public partial class IslandWindow : Window
         HotkeyRegistered = RegisterHotKey(_hwnd, FocusHotkeyId, _options.FocusHotkeyModifiers | MOD_NOREPEAT, _options.FocusHotkeyKey);
         if (!HotkeyRegistered)
         {
-            Trace.TraceWarning($"IrisAura.Island: focus shortcut {_options.FocusHotkeyText} is in use by another app; left unbound.");
+            Serilog.Log.Warning("Focus shortcut {Shortcut} is in use by another app; left unbound", _options.FocusHotkeyText);
         }
 
         TimerHotkeyRegistered = RegisterHotKey(_hwnd, TimerHotkeyId, _options.TimerHotkeyModifiers | MOD_NOREPEAT, _options.TimerHotkeyKey);
         if (!TimerHotkeyRegistered)
         {
-            Trace.TraceWarning($"IrisAura.Island: timer shortcut {_options.TimerHotkeyText} is in use by another app; left unbound.");
+            Serilog.Log.Warning("Timer shortcut {Shortcut} is in use by another app; left unbound", _options.TimerHotkeyText);
         }
 
         NativeMethods.ForegroundChanged += OnForegroundChanged;

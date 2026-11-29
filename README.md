@@ -16,6 +16,11 @@ IrisAura is a Windows desktop product with two parts:
 
 ## Project status
 
+**Handover (Phases 7, 9, 10) — 2026-11-29.** IrisAura Island 1.1.0 is a development-signed release candidate with a
+settings window, local crash reports, a privacy-safe support file and rollback by MSI. Face Lab gained
+presentation-attack research signals and an evaluation harness (research only). The custom Windows sign-in track was
+stopped at the Phase 0B gate, so Phase 8 was not built. What is left for the owner: [docs/HANDOVER.md](docs/HANDOVER.md).
+
 **Phase 6 — IrisAura Face Lab (research).** An in-session app that shows what a webcam sees, detects your face
 (YuNet), and — only after you agree to a plain-language notice — enrols five encrypted templates (SFace, key held by
 the TPM) and runs a self-check. "Erase all face data" removes everything in one step. It is a demo, not a sign-in
@@ -103,13 +108,19 @@ dotnet test  IrisAura.Managed.slnf -c Release
 
 | Document | Purpose |
 |---|---|
+| [HANDOVER.md](docs/HANDOVER.md) | State of the project and the owner's open actions |
+| [PRODUCT.md](docs/PRODUCT.md) | Product scope, support matrix, limitations |
+| [ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md), [SUPPORT_RUNBOOK.md](docs/SUPPORT_RUNBOOK.md) | Deployment and support |
+| [ISLAND_SDK.md](docs/ISLAND_SDK.md) | Show your app's activities on the Island |
+| [RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) | Steps for every release |
+| [PAD_PROTOCOL.md](docs/PAD_PROTOCOL.md) | Presentation-attack evaluation protocol (research) |
 | [BLUEPRINT.md](docs/BLUEPRINT.md) | Source of truth: architecture, phases, gates |
 | [PROGRESS.md](docs/PROGRESS.md) | Phase-by-phase evidence |
 | [DECISIONS/](docs/DECISIONS/) | Architecture decision records |
 | [HARDWARE_MATRIX.md](docs/HARDWARE_MATRIX.md) | What was tested on which device |
 | [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) | Open issues and limitations |
 | [THREAT_MODEL.md](docs/THREAT_MODEL.md), [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) | Security |
-| [PRIVACY.md](docs/PRIVACY.md), [RECOVERY.md](docs/RECOVERY.md) | Privacy and sign-in recovery |
+| [PRIVACY.md](docs/PRIVACY.md), [RECOVERY.md](docs/RECOVERY.md) | Privacy, retention, recovery |
 | [DEPENDENCIES.md](docs/DEPENDENCIES.md) | Generated dependency inventory |
 
 ## Security
