@@ -68,6 +68,9 @@ Open issues, limitations and unverified assumptions. Close an item by linking th
 | KI-061 | Phase 7 | Attention / blink (§7.5) not implemented: YuNet's 5 landmarks cannot measure eye openness. Needs a landmark model (MediaPipe Face Landmarker, Apache-2.0) converted from TFLite plus licence review. | No "Require Attention" | Owner approval of the model + conversion | Open |
 | KI-062 | Phase 7 | IR (T2) presentation-attack checks (§7.4) not implemented: no IR camera on DEV-01. | T2 untested | After an IR device is available (KI-053) | Open |
 | KI-063 | Phase 7 | No attack dataset and no independent reviewer: APCER/BPCER have never been measured; `pad-bench` ran only in unit tests and on an empty dataset. | Phase 7 acceptance | Owner: consented dataset per PAD_PROTOCOL.md; name an independent reviewer | Open |
+| KI-064 | Installer | No automated interrupted-install test: Windows Installer rolls back a cancelled or failed install by design, but forcing a failure mid-install needs the WiX Util extension's test hook (a new package, not approved). | Phase 9 test coverage | Manual cancel test in RELEASE_CHECKLIST §3; or approve WixToolset.Util.wixext | Open |
+| KI-065 | Installer | Phase 9 install steps (rollback 1.1.0 → 1.0.1, repair, settings preserved) are written in `scripts/test-install.ps1` but not yet run: each msiexec step needs the owner's UAC approval. 1.1.0 (development-signed) builds, signs, verifies offline and has an SBOM. | Phase 9 acceptance | Owner: `./scripts/test-install.ps1 -Old 1.0.1 -New 1.1.0 -Report docs/evidence/release-1.1.0-install-test.json` | Open |
+| KI-066 | Island | Crash restart (Windows Error Reporting after ≥ 60 s of running) and crash reports are unit-tested only; no real crash was triggered on DEV-01. | Phase 9 evidence | Owner or test device: force a crash in a debug build and confirm the restart and the report | Open |
 
 ## Unverified blueprint items (⚠ VERIFY) carried forward
 

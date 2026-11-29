@@ -32,6 +32,9 @@ public sealed class SettingsContext
     public required string DataFolder { get; init; }
 
     public required string NoticesPath { get; init; }
+
+    /// <summary>Writes a redacted support file to the given path (Phase 9); false on failure.</summary>
+    public Func<string, bool>? CreateSupportFile { get; init; }
 }
 
 /// <summary>
@@ -161,6 +164,30 @@ public partial class SettingsWindow : Window
     }
 
     private void OnOpenData(object sender, RoutedEventArgs e) => Open(_context.DataFolder);
+
+    private void OnSupportFile(object sender, RoutedEventArgs e)
+    {
+        if (_context.CreateSupportFile is null)
+        {
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Save an IrisAura Island support file",
+            FileName = $"IrisAura-Island-support-{DateTime.Now:yyyyMMdd-HHmm}.zip",
+            Filter = "Zip file|*.zip",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        SupportStatus.Text = _context.CreateSupportFile(dialog.FileName)
+            ? "Saved. Open it to check what it contains before you send it to anyone; IrisAura sends nothing itself."
+            : "The support file could not be written.";
+    }
 
     private void OnNotices(object sender, RoutedEventArgs e) => Open(_context.NoticesPath);
 

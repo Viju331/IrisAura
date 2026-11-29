@@ -656,3 +656,43 @@ only. Design: [ADR 0013](DECISIONS/0013-presentation-attack-research.md); protoc
   fails are the known performance budgets (startup 2489 ms, idle CPU 0.47 %, working set 156 MB with a real Brave
   media session, 1–5 dropped frames per transition; KI-011/012/017/022). `docs/evidence/island-selftest-2026-11-29-settings.json`.
 - **Not tested by hand:** opening the window from the tray, the lip with a real cursor, multi-monitor "follow pointer".
+
+---
+
+## Phase 9 — Production hardening (IrisAura Island only) — 2026-11-29
+
+Scope (BLUEPRINT §10 Phase 9, prompt §17.2): production packaging only for components approved for release — that is
+IrisAura Island; Face Lab stays research and the sign-in track is stopped (ADR 0011). Design: [ADR 0014](DECISIONS/0014-production-hardening.md).
+
+- **Crash handling:** redacted local crash reports (`%LocalAppData%\IrisAura\crash`, newest 10), unobserved task
+  exceptions observed, Windows restarts the Island after a crash or hang (≥ 60 s of running; no loop).
+- **Privacy-safe diagnostics:** *Settings → Create a support file…* / `--support-bundle FILE` — redacted zip of system
+  facts, settings, logs and crash reports; no tray list, timers, content or Face data; never sent.
+- **Rollback:** `MajorUpgrade AllowDowngrades="yes"`; rollback = previous MSI; settings kept.
+- **Install tests:** `scripts/test-install.ps1` extended with rollback, repair and settings-preserved checks.
+- **Procedures:** RELEASE_CHECKLIST.md, RECOVERY.md rewritten for the Island and Face Lab, SECURITY.md response
+  timelines and supported versions.
+- **Release 1.1.0 (development-signed):** MSI 100.9 MB, 6 signed binaries, SBOM (32 components), offline verification
+  passed (`docs/evidence/phase-9/release-1.1.0-dev.json`). Vulnerable-package scan: none.
+
+### Acceptance (BLUEPRINT §10 Phase 9)
+
+| Criterion | Status |
+|---|---|
+| Code signing | ⏳ development certificate only; production certificate + timestamp outstanding (KI-039) |
+| WiX MSI packaging, update signature/hash verification | ✅ (Release 1, ADR 0010) |
+| Rollback | 🔨 built (older MSI over newer); ⏳ install test not run (KI-065) |
+| Crash handling, privacy-safe diagnostics | ✅ unit-tested; support file run on DEV-01; ⏳ live crash restart (KI-066) |
+| Dependency/model notices, licence inventory, SBOM | ✅ |
+| Clean install, upgrade, uninstall | ✅ 1.0.0 → 1.0.1 (29/29, 2026-11-26) |
+| Downgrade/rollback, repair, failed update | 🔨 scripted; failed update (tampered/edited) already ✅; ⏳ rollback/repair run (KI-065) |
+| Interrupted install, offline install | ⏳ manual steps in RELEASE_CHECKLIST (KI-064) |
+| Reproducible release checklist, recovery drill, vulnerability response | ✅ documents; ⏳ drill not performed |
+| Security review | ⏳ self-review only |
+| Supported hardware matrix | ⏳ one device (KI-053) |
+
+### Tests
+
+- 3 new Island tests (redaction incl. machine names containing the user name, crash report chain/redaction/pruning,
+  support bundle contents with a log still open for writing). Found and fixed: the user name was replaced inside the
+  machine name before the machine name could match.

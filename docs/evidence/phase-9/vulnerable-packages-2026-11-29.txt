@@ -1,0 +1,28 @@
+  Determining projects to restore...
+  Restored d:\IrisAura\src\IrisAura.Face.Security\IrisAura.Face.Security.csproj (in 3.65 sec).
+  Restored d:\IrisAura\src\IrisAura.Tools\IrisAura.Tools.csproj (in 3.65 sec).
+  Restored d:\IrisAura\tests\IrisAura.Face.Tests\IrisAura.Face.Tests.csproj (in 3.88 sec).
+  Restored D:\IrisAura\tests\IrisAura.Island.Tests\IrisAura.Island.Tests.csproj (in 3.92 sec).
+  Restored d:\IrisAura\src\IrisAura.Face.Camera\IrisAura.Face.Camera.csproj (in 210 ms).
+  Restored d:\IrisAura\src\IrisAura.Face.Lab\IrisAura.Face.Lab.csproj (in 317 ms).
+  Restored d:\IrisAura\samples\IrisAura.Island.SampleApp\IrisAura.Island.SampleApp.csproj (in 333 ms).
+  Restored D:\IrisAura\src\IrisAura.Island.Cli\IrisAura.Island.Cli.csproj (in 270 ms).
+  Restored D:\IrisAura\src\IrisAura.Face.Vision\IrisAura.Face.Vision.csproj (in 254 ms).
+  6 of 15 projects are up-to-date for restore.
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+The given project `IrisAura.Contracts` has no vulnerable packages given the current sources.
+The given project `IrisAura.Theme` has no vulnerable packages given the current sources.
+The given project `IrisAura.Tools` has no vulnerable packages given the current sources.
+The given project `IrisAura.Island` has no vulnerable packages given the current sources.
+The given project `IrisAura.Island.Providers` has no vulnerable packages given the current sources.
+The given project `IrisAura.Island.Sdk` has no vulnerable packages given the current sources.
+The given project `IrisAura.Island.Cli` has no vulnerable packages given the current sources.
+The given project `IrisAura.Face.Lab` has no vulnerable packages given the current sources.
+The given project `IrisAura.Face.Core` has no vulnerable packages given the current sources.
+The given project `IrisAura.Face.Vision` has no vulnerable packages given the current sources.
+The given project `IrisAura.Face.Camera` has no vulnerable packages given the current sources.
+The given project `IrisAura.Face.Security` has no vulnerable packages given the current sources.
+The given project `IrisAura.Island.Tests` has no vulnerable packages given the current sources.
+The given project `IrisAura.Island.SampleApp` has no vulnerable packages given the current sources.
+The given project `IrisAura.Face.Tests` has no vulnerable packages given the current sources.

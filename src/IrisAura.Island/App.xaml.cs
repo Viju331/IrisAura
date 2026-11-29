@@ -98,6 +98,14 @@ public partial class App : Application
             return;
         }
 
+        var bundleIndex = Array.FindIndex(args, a => a.Equals("--support-bundle", StringComparison.OrdinalIgnoreCase));
+        if (bundleIndex >= 0 && bundleIndex + 1 < args.Length)
+        {
+            // Privacy-safe support file (Phase 9): redacted logs, crash reports, settings and system facts; nothing is sent.
+            Shutdown(CreateSupportBundle(args[bundleIndex + 1]) ? 0 : 1);
+            return;
+        }
+
         var settingsShotIndex = Array.FindIndex(args, a => a.Equals("--settings-snapshot", StringComparison.OrdinalIgnoreCase));
         if (settingsShotIndex >= 0 && settingsShotIndex + 1 < args.Length)
         {
@@ -165,14 +173,35 @@ public partial class App : Application
 #endif
         if (selfTestPath is null)
         {
-            // Restart Manager closes the Island during an upgrade (installer) and starts it again afterwards; never
-            // restarted after a crash, hang or reboot through this registration (BLUEPRINT §12.1, ADR 0010).
-            Interop.NativeMethods.RegisterApplicationRestart(null, Interop.NativeMethods.RESTART_NO_CRASH | Interop.NativeMethods.RESTART_NO_HANG | Interop.NativeMethods.RESTART_NO_REBOOT);
+            // Restart Manager closes the Island during an upgrade (installer) and starts it again afterwards. Since Phase 9
+            // Windows Error Reporting also restarts it after a crash or hang (only once it has run for 60 s, so a crash at
+            // start cannot loop) — the "restart on failure" of BLUEPRINT §12.1 without a scheduled task (ADR 0014).
+            Interop.NativeMethods.RegisterApplicationRestart(null, Interop.NativeMethods.RESTART_NO_REBOOT);
         }
 
         ConfigureLogging();
+        var crashes = new CrashReporter(CrashReporter.DefaultFolder, Redactor.ForCurrentUser);
         DispatcherUnhandledException += (_, ex) =>
-            Log.Error("Unhandled UI exception: {Type}: {Message}", ex.Exception.GetType().Name, ex.Exception.Message);
+        {
+            Log.Error("Unhandled UI exception: {Type}", ex.Exception.GetType().Name);
+            crashes.Write(ex.Exception, "UI thread", DateTimeOffset.Now);
+            Log.CloseAndFlush();
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, ex) =>
+        {
+            if (ex.ExceptionObject is Exception exception)
+            {
+                Log.Fatal("Unhandled exception on a background thread: {Type}", exception.GetType().Name);
+                crashes.Write(exception, "background thread", DateTimeOffset.Now);
+            }
+
+            Log.CloseAndFlush();
+        };
+        TaskScheduler.UnobservedTaskException += (_, ex) =>
+        {
+            Log.Warning("Unobserved task exception: {Type}", ex.Exception.InnerException?.GetType().Name ?? ex.Exception.GetType().Name);
+            ex.SetObserved(); // a forgotten task must not take the Island down
+        };
 
         // The self-test must not change the user's real persisted state, settings or timer.
         string StatePath(string defaultPath, string name) => selfTestPath is null
@@ -352,6 +381,7 @@ public partial class App : Application
             SetSdkAppBlocked = (key, blocked) => controller.SetSdkAppBlocked?.Invoke(key, blocked),
             SetCallApps = calls.SetApps,
             DataFolder = Path.GetDirectoryName(IslandSettingsStore.DefaultPath)!,
+            CreateSupportFile = CreateSupportBundle,
             NoticesPath = Path.Combine(AppContext.BaseDirectory, "THIRD_PARTY_NOTICES.txt"),
         });
         island.RegisterOwnedWindow(_settingsWindow);
@@ -430,6 +460,27 @@ public partial class App : Application
         else
         {
             _debugPanel.Activate();
+        }
+    }
+
+    /// <summary>Writes a redacted support file (Phase 9); false when it could not be written.</summary>
+    private static bool CreateSupportBundle(string path)
+    {
+        try
+        {
+            var local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IrisAura");
+            SupportBundle.Create(
+                path,
+                new SupportSources(Path.Combine(local, "logs"), CrashReporter.DefaultFolder, IslandSettingsStore.DefaultPath),
+                Redactor.ForCurrentUser,
+                SupportBundle.DescribeSystem());
+            Log.Information("Support file created");
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Log.Warning("Support file could not be created ({Error})", ex.GetType().Name);
+            return false;
         }
     }
 

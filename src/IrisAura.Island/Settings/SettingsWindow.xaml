@@ -112,6 +112,13 @@
         <Button Content="Reset settings to defaults" Click="OnResetSettings" />
       </WrapPanel>
 
+      <TextBlock Text="Support" Style="{StaticResource Section}" />
+      <TextBlock Style="{StaticResource Note}" Text="A support file holds the Island's version, Windows version, these settings, recent logs and any crash reports, with your user name, PC name and profile folder replaced. It never contains media titles, notification text, your file tray or face data. Nothing is sent: you choose where to save it and whether to share it." />
+      <WrapPanel>
+        <Button Content="Create a support file…" Click="OnSupportFile" />
+      </WrapPanel>
+      <TextBlock x:Name="SupportStatus" Style="{StaticResource Note}" />
+
       <!-- About -->
       <TextBlock Text="About" Style="{StaticResource Section}" />
       <TextBlock x:Name="AboutText" Style="{StaticResource Note}" />

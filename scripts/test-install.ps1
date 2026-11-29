@@ -11,7 +11,9 @@
          tampered files are rejected;
       2. upgrade to NEW while the Island runs → one ARP entry at NEW, files at NEW, Island running again
          (Restart Manager), no reboot needed;
-      3. uninstall → everything removed except per-user data (%LocalAppData%\IrisAura).
+      3. rollback: install OLD over NEW (Phase 9, ADR 0014) → one entry at OLD, Island running, user settings unchanged;
+      4. repair (msiexec /fa) → succeeds, Island still running;
+      5. uninstall → everything removed except per-user data (%LocalAppData%\IrisAura).
     Writes a JSON report (no user data).
 
 .EXAMPLE
@@ -155,8 +157,27 @@ Start-Sleep -Seconds 2
 $list = Invoke-IslandCli @('list', '--app', 'Install Test', '--trust-thumbprint', $devThumb)
 Check 'upgrade: SDK answers after the upgrade' ($list.exit -eq 0) $list.output
 
-# ---------------------------------------------------------------- 3. uninstall
-$code = Msi "/x `"$newMsi`"" "uninstall-$New.log"
+# ---------------------------------------------------------------- 3. rollback to OLD (Phase 9)
+$settingsFile = Join-Path $env:LOCALAPPDATA 'IrisAura\island-settings.json'
+$settingsBefore = if (Test-Path $settingsFile) { (Get-FileHash $settingsFile).Hash } else { 'none' }
+$code = Msi "/i `"$oldMsi`"" "rollback-$Old.log"
+Check 'rollback: older MSI installs over the newer one' ($code -eq 0) "exit $code"
+$arp = Arp
+Check 'rollback: one entry, old version' (@($arp).Count -eq 1 -and $arp.DisplayVersion -eq $Old) "$(@($arp).Count) entries, version $($arp.DisplayVersion)"
+Check 'rollback: files at the old version' ((Get-Item $exe).VersionInfo.ProductVersion -like "$Old*") (Get-Item $exe).VersionInfo.ProductVersion
+$island = Wait-Island $true 30
+Check 'rollback: Island running again' ([bool]$island) "pid $($island.Id)"
+$settingsAfter = if (Test-Path $settingsFile) { (Get-FileHash $settingsFile).Hash } else { 'none' }
+Check 'rollback: user settings untouched' ($settingsBefore -eq $settingsAfter) $(if ($settingsBefore -eq 'none') { 'no settings file' } else { 'same SHA-256' })
+
+# ---------------------------------------------------------------- 4. repair
+$code = Msi "/fa `"$oldMsi`"" "repair-$Old.log"
+Check 'repair: msiexec /fa succeeded' ($code -eq 0) "exit $code"
+Check 'repair: files present and signed' ((Test-Path $exe) -and (Get-AuthenticodeSignature $exe).SignerCertificate.Thumbprint -eq $devThumb)
+Check 'repair: Island running' ([bool](Wait-Island $true 30))
+
+# ---------------------------------------------------------------- 5. uninstall
+$code = Msi "/x `"$oldMsi`"" "uninstall-$Old.log"
 Check 'uninstall: msiexec succeeded' ($code -eq 0) "exit $code"
 Start-Sleep -Seconds 1
 Check 'uninstall: Island closed' (-not (Wait-Island $false 10))

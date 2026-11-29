@@ -11,8 +11,8 @@
 
   Never installed here: any IrisAura Face component, service or credential provider (§12.1 "Island-only installer").
   Per-user data (%LocalAppData%\IrisAura: settings, tray, timer, logs) belongs to each user and is not touched.
-  Upgrades are major upgrades; a running Island is closed by Restart Manager and restarted afterwards
-  (the Island registers with RegisterApplicationRestart).
+  Upgrades and rollbacks (older MSI over newer) are major upgrades; a running Island is closed by Restart Manager and
+  restarted afterwards (the Island registers with RegisterApplicationRestart).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="IrisAura Island"
@@ -24,7 +24,10 @@
            Language="1033">
     <SummaryInformation Description="IrisAura Island — desktop activity surface" Manufacturer="IrisAura" />
 
-    <MajorUpgrade DowngradeErrorMessage="A newer version of IrisAura Island is already installed." Schedule="afterInstallInitialize" />
+    <!-- Phase 9 rollback (BLUEPRINT §12.5 "keep a rollback MSI", ADR 0014): installing an older MSI replaces a newer one,
+         so rolling back is running the previous release's MSI. Per-user settings are kept; their JSON ignores unknown
+         fields, so an older Island reads a newer settings file. The updater itself never downgrades. -->
+    <MajorUpgrade AllowDowngrades="yes" Schedule="afterInstallInitialize" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <Property Id="ARPNOMODIFY" Value="1" />

@@ -15,7 +15,7 @@ named reviewer, a date and linked evidence. Independent review means someone oth
 | Presentation-attack evaluation methodology | 7 | Phase 8 / any liveness claim | independent reviewer needed | | ⏳ protocol drafted, not reviewed | [PAD_PROTOCOL.md](PAD_PROTOCOL.md), ADR 0013 |
 | Independent security review of sign-in prototype | 8 | Any external pilot | | | ⏳ | |
 | Legal / privacy review | 8, 9 | Any external pilot / release | | | ⏳ | |
-| Release security checklist (signing, SBOM, update verification) | 9 | Each release | self-review (Release 1, development-signed) | 2026-11-29 | ⏳ partial: SBOM ✅, update verification ✅, signing dev-only | ADR 0010; `docs/evidence/release-1-install-test-2026-11-26.json`; `artifacts/release/<v>/sbom.cdx.json`; production signing + timestamp outstanding |
+| Release security checklist (signing, SBOM, update verification) | 9 | Each release | self-review (Release 1 and 1.1.0, development-signed) | 2026-11-29 | ⏳ partial: SBOM ✅, update verification ✅, crash/diagnostics privacy ✅, rollback built (test pending, KI-065), signing dev-only | ADR 0010; `docs/evidence/release-1-install-test-2026-11-26.json`; `artifacts/release/<v>/sbom.cdx.json`; production signing + timestamp outstanding |
 
 ## Phase checklists
 
@@ -158,6 +158,21 @@ named reviewer, a date and linked evidence. Independent review means someone oth
 - [x] Conversion script: pinned tools, source hash check, `torch.load(weights_only=True)`, numeric comparison.
 - [x] `pad-bench` writes aggregates only; data rules in PAD_PROTOCOL.md §1.
 - [ ] Independent review of the protocol (gate above); no dataset yet (KI-063).
+
+### Phase 9 (production hardening, Island only) — self-review, 2026-11-29
+
+- [x] Only IrisAura Island is packaged; the install test checks that no Face file, service or credential provider is
+      installed.
+- [x] Crash reports stay local, are redacted and capped at 10 files; no minidumps (memory could hold media titles or
+      notification text); no upload code (grep: no `HttpClient`/`WebRequest`/`Socket` in Island projects).
+- [x] Support files only on the user's request, saved where the user chooses, redacted (profile path, user and PC
+      names, SIDs, email addresses), without the file tray list, timers, activity content or Face data
+      (`DiagnosticsTests`; DEV-01 run: no user or PC name inside).
+- [x] Rollback by older MSI keeps per-user data; the updater still refuses downgrades (UpdateVerifier `NotNewer`).
+- [x] Crash restart cannot loop at start (WER needs 60 s of running).
+- [x] Packages: `dotnet list package --vulnerable --include-transitive` → none (`docs/evidence/phase-9/`).
+- [x] Vulnerability response process with timelines in SECURITY.md; release checklist in RELEASE_CHECKLIST.md.
+- [ ] Production certificate, RFC 3161 timestamp (KI-039); install test of 1.1.0 (KI-065); independent review.
 
 ## Findings
 
