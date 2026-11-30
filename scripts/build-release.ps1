@@ -8,7 +8,8 @@
        artifacts\release\<version>\publish.
     2. Signs IrisAura-built EXEs/DLLs (not third-party or runtime files) with the given certificate (SHA-256).
        -TimestampUrl adds an RFC 3161 timestamp (required for production; it is a network call to the CA).
-    3. Builds the MSI (WiX, installer\IrisAura.Msi) and signs it.
+    3. Builds and signs the notification identity package (build-identity-package.ps1, ADR 0015), then the MSI
+       (WiX, installer\IrisAura.Msi), and signs the MSI.
     4. Writes SHA256SUMS, the update manifest (IrisAura.Tools update-manifest write) and its ECDSA signature
        (update-manifest sign), then verifies the result offline with IrisAura.Island.exe --verify-update.
 
@@ -78,6 +79,12 @@ try {
     $ours = Get-ChildItem $publish -File | Where-Object { $_.Name -like 'IrisAura.*' -or $_.Name -eq 'irisaura-island.exe' } |
         Where-Object { $_.Extension -in '.exe', '.dll' }
     Sign ($ours.FullName)
+
+    Write-Host '==> Notification identity package'
+    $identityArgs = @{ Version = $Version; Out = $publish; CertificateThumbprint = $CertificateThumbprint }
+    if (-not $Development) { $identityArgs.Publisher = (Get-ChildItem Cert:\CurrentUser\My | Where-Object Thumbprint -eq $CertificateThumbprint).Subject }
+    if ($TimestampUrl) { $identityArgs.TimestampUrl = $TimestampUrl }
+    & (Join-Path $PSScriptRoot 'build-identity-package.ps1') @identityArgs | Out-Null
 
     Write-Host '==> Building the MSI'
     Invoke-Checked 'MSI build' { dotnet build installer/IrisAura.Msi -c Release --no-incremental "-p:ProductVersion=$Version" "-p:TargetArch=$Platform" "-p:PublishDir=$publish\" -v q --nologo }

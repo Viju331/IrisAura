@@ -46,6 +46,27 @@
     <GradientStop Offset="1.0" Color="{StaticResource Aura.Violet.Color}" />
   </LinearGradientBrush>
 
+  <!-- Glass (ADR 0015, owner decision 2026-11-30): the Island pill and banners may use a translucent Aura.Void with a
+       Frost edge and sheen instead of the solid black pill. Derived from the tokens above (alpha only); the tint comes
+       from the activity's own colour (album art, app icon) in code. -->
+  <Color x:Key="Aura.Glass.Color">#D8000000</Color>
+  <SolidColorBrush x:Key="Aura.Glass" Color="{StaticResource Aura.Glass.Color}" po:Freeze="True" />
+  <LinearGradientBrush x:Key="Aura.Glass.Edge" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
+    <GradientStop Offset="0.0" Color="#5CE2E6F4" />
+    <GradientStop Offset="0.45" Color="#1AE2E6F4" />
+    <GradientStop Offset="1.0" Color="#0DE2E6F4" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Aura.Glass.Sheen" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
+    <GradientStop Offset="0.0" Color="#1FE2E6F4" />
+    <GradientStop Offset="0.5" Color="#00E2E6F4" />
+  </LinearGradientBrush>
+  <!-- Drawer backdrop fallback where Windows has no acrylic (Windows 10, transparency effects off). -->
+  <SolidColorBrush x:Key="Aura.Glass.Solid" Color="#F20B0D1A" po:Freeze="True" />
+  <!-- Drawer tint over the acrylic backdrop, and its cards. -->
+  <SolidColorBrush x:Key="Aura.Glass.Veil" Color="#99000000" po:Freeze="True" />
+  <SolidColorBrush x:Key="Aura.Glass.Card" Color="#8C0B0D1A" po:Freeze="True" />
+  <SolidColorBrush x:Key="Aura.Glass.CardHover" Color="#B31A30A8" po:Freeze="True" />
+
   <!-- Typography (BLUEPRINT §0.5): Segoe UI Variable on Windows 11, Segoe UI fallback. -->
   <FontFamily x:Key="Aura.Font.UI">Segoe UI Variable Text, Segoe UI</FontFamily>
   <FontFamily x:Key="Aura.Font.Display">Segoe UI Variable Display, Segoe UI</FontFamily>

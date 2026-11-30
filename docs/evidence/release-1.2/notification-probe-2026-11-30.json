@@ -1,0 +1,18 @@
+{
+  "windowsBuild": 26300,
+  "packageShipped": true,
+  "packageRegistered": true,
+  "hasIdentity": true,
+  "access": "Allowed",
+  "changeEvent": true,
+  "readMs": 397.7,
+  "notificationCount": 2,
+  "withAppIcon": 1,
+  "withTitle": 2,
+  "readMsAverageWarm": 49.7,
+  "cpuMsPerReadWarm": 14.1,
+  "watchSeconds": 15,
+  "changeEventsSeen": 1,
+  "notificationCountAfterWatch": 3,
+  "notificationCountBeforeWatch": 2
+}

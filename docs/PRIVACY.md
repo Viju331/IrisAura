@@ -17,7 +17,7 @@ its own legal review.
 | Data | Source | Stored? | Notes |
 |---|---|---|---|
 | Media title/artist/artwork | Windows media sessions | In memory; artwork cache in memory | Not persisted |
-| Notification title/text | Windows notification listener (user consent) | **In memory only**, cleared on dismiss | Not implemented yet (KI-026); "Hide content" option planned |
+| Notification title/text, app name and icon | Windows notification listener, **only after the user turns notifications on** (Settings) and Windows' consent prompt | **In memory only** while the notification is in Windows' notification centre; shown in banners and the drawer | Never logged, never written to disk or settings, never sent. *Hide content* shows only the app name. Dismissing in the drawer removes it from Windows' notification centre too (ADR 0015) |
 | Mic/camera in-use app names | Windows consent store (read-only) and CoreAudio capture sessions (process names) | In memory | Shown as dots and in the menu; never logged. Best-effort (KI-028) |
 | Bluetooth device names and battery | Windows device APIs | In memory, only while the 3 s banner shows | Names are the user's own device names; never logged |
 | Download file names and sizes | File-system events in the Downloads folder (names and sizes only; file contents never read) | In memory while the download shows | Never logged |
@@ -27,6 +27,8 @@ its own legal review.
 | Crash reports | Island, on an unhandled error | `%LocalAppData%\IrisAura\crash\`: version, Windows build, error types, messages and stack traces, redacted (profile path, user/PC names, SIDs, emails); newest 10 | Never uploaded |
 | Support file | User, on request (*Settings → Create a support file…*) | Where the user saves it: redacted system facts, settings, last 7 logs, crash reports | Never sent by IrisAura; tray list, timers, content and Face data excluded |
 | SDK activities (other apps' text, icons, links) | Apps of the same user, through the per-user pipe | In memory only, until their TTL / end | Never logged (logs carry program file names and error codes) |
+| Notification identity package | User, *Settings → Notifications → Turn on* | Registered for this Windows account only (package `IrisAura.Island`); gives the Island permission to ask for notification access | *Turn off* or uninstall removes it; Windows Settings → Privacy & security → Notifications withdraws access (ADR 0015) |
+| Blocked notification apps | User | `island-settings.json`: app id (AUMID) and display name | Never notification content |
 | Quiet mode, hide-until | User | `%LocalAppData%\IrisAura\island-state.json` | — |
 | File tray paths | User (files dropped on the Island) | `%LocalAppData%\IrisAura\island-shelf.json`: paths only, max 30 | Files are never copied, opened (except by the user's click) or read; paths never logged; "Clear tray" deletes the list |
 | Camera mirror frames | Webcam, **only after the user switches the mirror on**, only while the panel shows | **Never stored**: drawn and dropped; the last frame is cleared when the camera stops | Shared read-only camera access; camera dot on while it runs; setting `CameraMirror` in island-settings.json |

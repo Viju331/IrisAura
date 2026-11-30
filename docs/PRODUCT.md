@@ -5,15 +5,16 @@ handover.
 
 ## What is released
 
-**IrisAura Island** — a desktop activity surface for Windows: a small pill at the top of the screen that shows what
-is happening (media, volume and brightness, battery, Bluetooth devices, microphone/camera use, timers, downloads,
-calls (beta), and activities from your own apps through the IrisAura Island SDK), with a hover panel (media card,
-calendar strip, optional camera mirror, file tray). Installed per machine with a signed MSI; works offline; sends
+**IrisAura Island** — a desktop activity surface for Windows: a small glass pill at the top of the screen, tinted with
+each app's own colour, that shows what is happening (media, volume and brightness, battery, Bluetooth devices,
+microphone/camera use, timers, downloads, calls (beta), **notifications from your apps** (opt-in), and activities from
+your own apps through the IrisAura Island SDK), with a hover panel (media card, calendar strip, optional camera
+mirror, file tray) and a **notification panel** at the right edge of the screen (Ctrl+Alt+Shift+N). Installed per machine with a signed MSI; works offline; sends
 nothing over the network.
 
 | Part | Status |
 |---|---|
-| IrisAura Island app (`IrisAura.Island.exe`) | Release candidate 1.1.0, **development-signed**; production signing pending (KNOWN_ISSUES KI-039) |
+| IrisAura Island app (`IrisAura.Island.exe`) | Release candidate 1.2.0, **development-signed**; production signing pending (KNOWN_ISSUES KI-039, KI-067) |
 | IrisAura Island SDK (.NET, netstandard2.0) and CLI (`irisaura-island`) | Included; see [ISLAND_SDK.md](ISLAND_SDK.md) |
 | Offline update verification (`--verify-update`) | Included; no automatic download (KI-043) |
 
@@ -23,7 +24,7 @@ nothing over the network.
 |---|---|
 | **IrisAura Face Lab** | Research build: face detection, enrolment and a self-check on this PC, with presentation-attack research signals. Not an authentication factor; accuracy and spoof resistance are not measured (KI-055, KI-063). Not packaged (KI-059) |
 | **Face sign-in to Windows** | Stopped at the Phase 0B gate: pre-logon camera access could not be proven on the available hardware (ADR 0011). Use **Windows Hello** to sign in |
-| Notification banners, calendar events | Need package identity through a signed sparse package and user consent (KI-026, KI-035) |
+| Calendar events | Package identity now exists (1.2.0); the Appointments API and its consent are not built yet (KI-035) |
 | Client licensing (§12.6) | Not built: needs the owner's decision on the commercial model and a signature library (see HANDOVER.md) |
 
 ## Support matrix
@@ -48,6 +49,11 @@ test hardware (KI-053).
 - Brightness works on laptop panels; external monitors are not supported (DDC/CI).
 - The microphone dot can miss apps that use exclusive-mode capture (KI-028).
 - Windows' own volume flyout still appears alongside the Island's volume display.
+- Windows still shows its own notification pop-ups unless the user turns on Do not disturb (and ticks "Keep showing
+  them while Windows Do not disturb is on") or switches off banners per app. Notifications must be turned on by each
+  user in Settings, and Windows asks for permission.
+- The glass look is painted (no blur of the desktop behind the pill); the notification panel uses Windows 11's
+  frosted backdrop, and a solid dark surface on Windows 10.
 - Animations can drop 1–5 frames per transition on a busy machine; startup can exceed 0.8 s on first launch
   (KI-011, KI-012).
 - New certificates have no SmartScreen reputation: early downloads show an "unrecognised app" warning (§12.4).

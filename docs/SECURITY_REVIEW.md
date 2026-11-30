@@ -174,6 +174,18 @@ named reviewer, a date and linked evidence. Independent review means someone oth
 - [x] Vulnerability response process with timelines in SECURITY.md; release checklist in RELEASE_CHECKLIST.md.
 - [ ] Production certificate, RFC 3161 timestamp (KI-039); install test of 1.1.0 (KI-065); independent review.
 
+### Release 1.2 (notifications, drawer, glass) — self-review, 2026-11-30
+
+- Documented APIs only: `UserNotificationListener` (read, remove, clear), `PackageManager.AddPackageByUriAsync` /
+  `RemovePackageAsync` (per user, no admin), `DwmSetWindowAttribute` / `DwmExtendFrameIntoClientArea` (backdrop). No
+  hooks into the shell, no input injection, no hiding of Windows' own pop-ups (ADR 0015).
+- Consent: nothing is read until the user turns notifications on and Windows' own prompt allows it; *Turn off* removes
+  the identity package. Content stays in memory; the log was searched after a live test toast: 0 matches.
+- Identity package: signed, publisher bound to `app.manifest`, minimal capabilities. Development certificate imported
+  into LocalMachine\TrustedPeople on DEV-01 only, with the owner's approval (2026-11-30); not Trusted Root; removal
+  command in `scripts/new-dev-cert.ps1`.
+- New threats T-32, T-33. Open: production publisher (KI-067), per-user cleanup on shared PCs (KI-069).
+
 ## Findings
 
 | ID | Date | Component | Finding | Severity | Status |

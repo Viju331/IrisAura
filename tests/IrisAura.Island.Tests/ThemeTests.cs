@@ -76,6 +76,8 @@ public sealed class ThemeTests
     [InlineData("Aura.Glyph.Mic")]
     [InlineData("Aura.Glyph.Camera")]
     [InlineData("Aura.Glyph.Call")]
+    [InlineData("Aura.Glyph.Bell")]
+    [InlineData("Aura.Glyph.Close")]
     public void Glyph_fits_the_24_unit_design_grid(string key)
     {
         StaThread.Run(() =>

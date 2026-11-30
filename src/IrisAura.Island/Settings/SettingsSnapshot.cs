@@ -32,13 +32,24 @@ internal static class SettingsSnapshot
             SetCallApps = _ => { },
             DataFolder = Path.Combine(Path.GetTempPath(), "irisaura-settings-snapshot"),
             NoticesPath = Path.Combine(AppContext.BaseDirectory, "THIRD_PARTY_NOTICES.txt"),
+            Notifications = new NotificationSettingsContext
+            {
+                Status = () => new NotificationStatus(true, true, true, Providers.Notifications.NotificationAccess.Allowed, true),
+                TurnOnAsync = () => Task.FromResult(new IdentityResult(true, string.Empty)),
+                RequestAccessAsync = () => Task.FromResult(Providers.Notifications.NotificationAccess.Allowed),
+                TurnOffAsync = () => Task.FromResult(new IdentityResult(true, string.Empty)),
+                IsShown = () => true,
+                SetShown = _ => { },
+                Apps = () => [new NotificationAppSetting("sample.chat!App", "Chat (sample)"), new NotificationAppSetting("sample.mail!App", "Mail (sample)")],
+                OpenDrawer = () => { },
+            },
         })
         {
             ShowActivated = false,
             WindowStartupLocation = WindowStartupLocation.Manual,
             Left = -10000,
             Top = -10000,
-            Height = 1900,
+            Height = 2500,
         };
         window.Show();
         window.UpdateLayout();

@@ -1,0 +1,17 @@
+﻿{
+    "version":  "1.2.0",
+    "platform":  "x64",
+    "development":  true,
+    "msi":  "IrisAura.Island-1.2.0-x64.msi",
+    "msiBytes":  101072896,
+    "sha256":  "a98b4e4e4ec799fee6854f574f721833e75569e455418235664f9a300b193ab6",
+    "signer":  "CN=IrisAura Development",
+    "signerThumbprint":  "C418F23713526F12F5715DA3B1ACEC6477CD468C",
+    "signatureStatus":  "Valid",
+    "timestamped":  false,
+    "signedBinaries":  6,
+    "installedFiles":  415,
+    "runtime":  "10.0.10",
+    "sbom":  "sbom.cdx.json",
+    "updateVerification":  "NotNewer: Version 1.2.0 is not newer than the installed 1.2.0.0."
+}

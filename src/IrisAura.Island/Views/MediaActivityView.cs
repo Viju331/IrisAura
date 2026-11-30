@@ -21,7 +21,7 @@ public sealed record MediaSwitcherItem(string Name, RelayCommand Select);
 /// Timers run only while the activity is visible: 30 Hz waveform while playing (and until the bars settle
 /// after pausing), 4 Hz progress while playing.
 /// </summary>
-public sealed class MediaActivityView : ObservableObject, IActivityViewModel, IPanelAwareView
+public sealed class MediaActivityView : ObservableObject, IActivityViewModel, IPanelAwareView, IAccentSource
 {
     private static readonly TimeSpan LevelInterval = TimeSpan.FromMilliseconds(1000.0 / 30);
     private static readonly TimeSpan PanelLevelInterval = TimeSpan.FromMilliseconds(1000.0 / 15);
@@ -104,6 +104,9 @@ public sealed class MediaActivityView : ObservableObject, IActivityViewModel, IP
 
     /// <summary>Album-art tint, or <c>Aura.Blue</c> (BLUEPRINT §8.3 theme).</summary>
     public Brush AccentBrush => _accent;
+
+    /// <summary>The album-art tint for the glass pill, or <see langword="null"/> without artwork (ADR 0015).</summary>
+    public Color? Accent => ReferenceEquals(_accent, _defaultAccent) ? null : (_accent as SolidColorBrush)?.Color;
 
     public bool IsPlaying => _state.Session.IsPlaying;
 
@@ -294,27 +297,9 @@ public sealed class MediaActivityView : ObservableObject, IActivityViewModel, IP
         OnPropertyChanged(nameof(AlbumArt));
         OnPropertyChanged(nameof(HasAlbumArt));
         OnPropertyChanged(nameof(AccentBrush));
+        OnPropertyChanged(nameof(Accent));
     }
 
     /// <summary>Dominant colour from a 16 × 16 downscale (any thread).</summary>
-    internal static Brush? TintFrom(byte[] bytes)
-    {
-        if (AppVisualsResolver.Decode(bytes, 16) is not { } small)
-        {
-            return null;
-        }
-
-        var bgra = new FormatConvertedBitmap(small, PixelFormats.Bgra32, null, 0);
-        var stride = bgra.PixelWidth * 4;
-        var pixels = new byte[stride * bgra.PixelHeight];
-        bgra.CopyPixels(pixels, stride, 0);
-        if (AlbumTint.FromBgra(pixels) is not { } c)
-        {
-            return null;
-        }
-
-        var brush = new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B));
-        brush.Freeze();
-        return brush;
-    }
+    internal static Brush? TintFrom(byte[] bytes) => ImageTint.BrushFrom(bytes);
 }

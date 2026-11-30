@@ -62,3 +62,9 @@ numbers, user names or any biometric data.
 | 2026-11-25 | DEV-01 | 26300 | same | Sample app against the live Island | Pass | "Sample Deploy · 30%" shown, updates to Done |
 | 2026-11-26 | DEV-01 | 26300 | same | Release 1 MSI install 1.0.0 → upgrade 1.0.1 (Island running) → uninstall (`scripts/test-install.ps1`) | 29/29 pass | No reboot; Restart Manager restarted the Island; installed first start 1314 ms. `docs/evidence/release-1-install-test-2026-11-26.json` |
 | | | | 2+ monitors, mixed DPI | Placement, display change, follow cursor | ⏳ | Owner hardware needed (KI-013) |
+
+## Notifications (ADR 0015)
+
+| Date | Device | Windows | Result |
+|---|---|---|---|
+| 2026-11-30 | DEV-01 (HP laptop, AMD, RGB camera) | 11 26H2 build 26300 | Sparse identity registered per user; access *Allowed*; `NotificationChanged` fires (1 event / 1 test toast); warm read 11–14 ms CPU; live banner shown; drawer opened; nothing logged ([evidence](evidence/release-1.2/)) |

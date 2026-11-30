@@ -17,6 +17,7 @@ for every line is in [PROGRESS.md](PROGRESS.md); open items are in [KNOWN_ISSUES
 | 8 Custom sign-in | **Not started — gate failed** (0B outcome B). Must not be started without new devices, a disposable setup and a new ADR | ADR 0011 |
 | 9 Production hardening (Island) | ✅ crash handling, diagnostics, rollback, checklists; install test of 1.1.0 pending | ADR 0014, RELEASE_CHECKLIST.md |
 | 10 Release and handover | ✅ documents (this one, PRODUCT, ADMIN_GUIDE, SUPPORT_RUNBOOK, PRIVACY, RECOVERY, ISLAND_SDK, SECURITY) | — |
+| Release 1.2 Notifications, notification panel, glass look | ✅ built, unit-tested, live-tested with test toasts on DEV-01; hand checks pending (KI-068) | ADR 0015 |
 
 ## Documents for each audience
 
@@ -33,7 +34,8 @@ for every line is in [PROGRESS.md](PROGRESS.md); open items are in [KNOWN_ISSUES
 
 | # | Action | Unblocks |
 |---|---|---|
-| 1 | Run `./scripts/test-install.ps1 -Old 1.0.1 -New 1.1.0` (approve each UAC prompt) and the manual steps in RELEASE_CHECKLIST §3 | Phase 9 acceptance (KI-064, KI-065) |
+| 1 | Run `./scripts/test-install.ps1 -Old 1.1.0 -New 1.2.0` (approve each UAC prompt) and the manual steps in RELEASE_CHECKLIST §3 | Phase 9 acceptance (KI-064, KI-065) |
+| 1a | Notifications by hand (KI-068): install 1.2.0, *Settings → Notifications → Turn on*, accept Windows' prompt, get a real message (Teams, WhatsApp, Outlook…), open the panel (Ctrl+Alt+Shift+N), click / dismiss / clear, try *Hide content*, untick an app, try Do not disturb + "keep showing" | Release 1.2 acceptance |
 | 2 | Buy a production code-signing certificate (hardware token / HSM) and choose an RFC 3161 timestamp server | Release (KI-039, KI-040) |
 | 3 | Pay the WiX Open Source Maintenance Fee | Licensing (KI-047) |
 | 4 | Legal review: Windows SDK projection redistribution, model training-data provenance, privacy notice for your markets (DPDP/GDPR) | KI-046, KI-054, PRIVACY.md |
@@ -42,7 +44,7 @@ for every line is in [PROGRESS.md](PROGRESS.md); open items are in [KNOWN_ISSUES
 | 7 | Test on more hardware: multi-monitor/mixed DPI, ARM64 (Snapdragon), external webcam, IR camera | KI-013, KI-048, KI-053 |
 | 8 | Hand checks listed in KNOWN_ISSUES (hotkeys in other apps, media players, Bluetooth connect, plug-in banners, drag and drop, camera during a call) | KI-008, KI-020, KI-021, KI-029, KI-033, KI-037, KI-038 |
 | 9 | Decide on client licensing (below) | §12.6 |
-| 10 | Decide on notification banners and calendar events (needs a signed sparse package and trusting it on test machines) | KI-026, KI-035 |
+| 10 | Calendar events in the panel: package identity now exists; approve adding the Appointments API and its consent | KI-035 |
 | 11 | Decide whether to host updates (an HTTPS manifest fetch is the only network call the design allows) | KI-043 |
 
 Face Lab only (research, not for release): run it once with your consent (KI-056); convert MiniFASNet

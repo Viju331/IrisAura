@@ -25,6 +25,7 @@ public sealed class IslandController : IDisposable
     private const int MenuQuit = 6;
     private const int MenuPanel = 7;
     private const int MenuNotices = 8;
+    private const int MenuNotifications = 9;
     private const int MenuTimerBase = 100;
     private const int MenuProviderBase = 200;
     private const int MenuSdkAppBase = 300;
@@ -93,6 +94,9 @@ public sealed class IslandController : IDisposable
     /// <summary>The user chose Settings… (BLUEPRINT §8.7).</summary>
     public event EventHandler? SettingsRequested;
 
+    /// <summary>The user chose Notifications… (drawer, ADR 0015).</summary>
+    public event EventHandler? NotificationsRequested;
+
     /// <summary>The user chose Start timer (handled by the timer provider).</summary>
     public event EventHandler<TimeSpan>? StartTimerRequested;
 
@@ -106,6 +110,12 @@ public sealed class IslandController : IDisposable
     public bool QuietMode => _state.QuietMode;
 
     public bool ShellQuietTime { get; private set; }
+
+    /// <summary>
+    /// Keep notification banners while Windows' Do not disturb is on (ADR 0015), so Do not disturb can hide Windows' own
+    /// pop-ups while the Island shows them. Island quiet mode still hides them.
+    /// </summary>
+    public bool NotificationsDuringWindowsQuiet { get; set; }
 
     public bool IsHiddenByUser => _state.HiddenUntil is { } until && until > _time.GetUtcNow();
 
@@ -213,7 +223,7 @@ public sealed class IslandController : IDisposable
 
         ShellQuietTime = Win32Shell.QueryNotificationState() == UserNotificationState.QuietTime;
         Layout = PriorityArbiter.Arrange(new ArbiterInput(
-            _manager.Activities, now, QuietMode || ShellQuietTime, _preference, HideWhenSourceAppInFront ? _foreground : null));
+            _manager.Activities, now, QuietMode || (ShellQuietTime && !NotificationsDuringWindowsQuiet), _preference, HideWhenSourceAppInFront ? _foreground : null));
         var presentation = ToPresentation(Layout);
         if (_dashboard is not null)
         {
@@ -446,6 +456,7 @@ public sealed class IslandController : IDisposable
         [
             new(MenuQuiet, "Quiet mode (hide notification banners)", Checked: QuietMode),
             new(MenuPanel, "Open panel", Enabled: _dashboard is not null && !hidden),
+            new(MenuNotifications, "Notifications…	Ctrl+Alt+Shift+N"),
             hidden ? new MenuItemSpec(MenuShow, "Show IrisAura Island") : new MenuItemSpec(MenuHide, "Hide for 1 hour"),
             new(0, "Start timer", Enabled: timersRunning,
                 Children: TimerMinutes.Select(m => new MenuItemSpec(MenuTimerBase + m, $"{m} min")).ToList()),
@@ -470,7 +481,7 @@ public sealed class IslandController : IDisposable
         items.Add(new MenuItemSpec(MenuQuit, "Quit IrisAura Island"));
 
         var (command, previous) = NativeMenu.Show(owner, x, y, items, openUpwards);
-        if (command is not MenuDebug and not MenuSettings) // those open a window that takes the foreground
+        if (command is not MenuDebug and not MenuSettings and not MenuNotifications) // those open a window that takes the foreground
         {
             NativeMenu.RestoreForeground(previous);
         }
@@ -505,6 +516,9 @@ public sealed class IslandController : IDisposable
                 break;
             case MenuSettings:
                 SettingsRequested?.Invoke(this, EventArgs.Empty);
+                break;
+            case MenuNotifications:
+                NotificationsRequested?.Invoke(this, EventArgs.Empty);
                 break;
             case MenuQuit:
                 QuitRequested?.Invoke(this, EventArgs.Empty);

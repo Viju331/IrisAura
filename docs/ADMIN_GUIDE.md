@@ -8,12 +8,12 @@ deployable; IrisAura Face Lab is a research build and must not be deployed.
 The MSI is per machine and self-contained (no .NET runtime needed). It needs administrator rights.
 
 ```powershell
-msiexec /i IrisAura.Island-1.1.0-x64.msi /qn /norestart /l*v island-install.log     # silent
-msiexec /i IrisAura.Island-1.1.0-arm64.msi /qn /norestart                          # ARM64 PCs (untested, KI-048)
+msiexec /i IrisAura.Island-1.2.0-x64.msi /qn /norestart /l*v island-install.log     # silent
+msiexec /i IrisAura.Island-1.2.0-arm64.msi /qn /norestart                          # ARM64 PCs (untested, KI-048)
 ```
 
 Before deploying, check the files against the published `SHA256SUMS` and the signature:
-`Get-AuthenticodeSignature .\IrisAura.Island-1.1.0-x64.msi` must show the production publisher (development builds
+`Get-AuthenticodeSignature .\IrisAura.Island-1.2.0-x64.msi` must show the production publisher (development builds
 are signed "CN=IrisAura Development" and are not for deployment).
 
 What the MSI writes:
@@ -27,6 +27,21 @@ What the MSI writes:
 | `HKLM\Software\IrisAura\Island` | Install folder (for repair and uninstall) |
 
 Nothing else: no service, no driver, no scheduled task, no firewall rule, no credential provider, no Face component.
+
+**Notifications (1.2.0, ADR 0015).** The install folder also holds `IrisAura.Island.Identity.msix`, a signed package
+that only gives the Island permission to ask for notification access. The MSI does **not** register it. Each user who
+wants notifications on the Island chooses *Settings → Notifications → Turn on notifications*; the Island registers the
+package for that user (no admin rights), restarts once, and Windows asks for permission. Requirements:
+
+- The package's signing certificate must be trusted. Production builds are signed with the publisher's code-signing
+  certificate. **Development builds** (`CN=IrisAura Development`) install only on test PCs where that certificate was
+  imported into *Local Machine → Trusted People* (`scripts/new-dev-cert.ps1 -TrustOnThisMachine`); never deploy them.
+- App installation from outside the Store must be allowed (the Windows 11 default; policy *Allow all trusted apps*).
+- To keep notifications off for everyone, leave the package unregistered and tell users not to turn it on, or block
+  the `IrisAura.Island` package with your app-control policy; users can also withdraw access in Windows Settings →
+  Privacy & security → Notifications.
+- Uninstall removes the registration only for the user running it (KI-069); others can run
+  `IrisAura.Island.exe --unregister-identity` before uninstalling.
 Intune / Configuration Manager: deploy as a line-of-business MSI; detection rule = the Programs and Features entry
 "IrisAura Island" with the expected version, or the file version of `IrisAura.Island.exe`.
 
@@ -60,6 +75,9 @@ reports). Nothing is sent over the network; there is no telemetry. Details and r
 |---|---|
 | *(none)* | Start, or show the running Island again |
 | `--settings` | Open the settings window |
+| `--notifications` | Open the notification panel |
+| `--register-identity` / `--unregister-identity` | Register or remove this user's notification identity package |
+| `--notification-probe report.json` | Notification access check: identity, access, number of notifications (never their content) |
 | `--quit` | Ask the running Island to exit |
 | `--support-bundle FILE.zip` | Write a redacted support file and exit |
 | `--verify-update MANIFEST MSI [--trust-thumbprint SHA1]` | Check an update offline (signature, hash, version, signer) |
@@ -67,7 +85,7 @@ reports). Nothing is sent over the network; there is no telemetry. Details and r
 | `--system-probe report.json` | Checks volume, brightness, battery, Bluetooth and downloads detection on this PC |
 
 Keyboard shortcuts (no Windows key): **Ctrl+Alt+Shift+I** moves focus to the Island, **Ctrl+Alt+Shift+T** starts or
-pauses a timer. If another app already uses one, the Island leaves it unbound and logs it.
+pauses a timer, **Ctrl+Alt+Shift+N** opens or closes the notification panel. If another app already uses one, the Island leaves it unbound and logs it.
 
 ## Apps that show activities (SDK)
 

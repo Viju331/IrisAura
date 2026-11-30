@@ -11,6 +11,7 @@ using IrisAura.Island.Providers.Devices;
 using IrisAura.Island.Providers.Downloads;
 using IrisAura.Island.Providers.Hud;
 using IrisAura.Island.Providers.Media;
+using IrisAura.Island.Providers.Notifications;
 using IrisAura.Island.Providers.Power;
 using IrisAura.Island.Providers.Privacy;
 using IrisAura.Island.Providers.Sdk;
@@ -28,6 +29,8 @@ namespace IrisAura.Island;
 /// <item><c>--debug</c>: show the debug panel (always shown in Debug builds).</item>
 /// <item><c>--quit</c>: ask the running instance to exit.</item>
 /// <item><c>--settings</c>: open the settings window (in the running instance, if there is one).</item>
+/// <item><c>--notifications</c>: open the notification drawer (ADR 0015).</item>
+/// <item><c>--unregister-identity</c>: remove the notification identity package for this user, then exit (uninstall).</item>
 /// <item><c>--selftest &lt;report.json&gt;</c> / <c>--perf &lt;report.json&gt;</c>: integration self-test, then exit (0 = all passed).</item>
 /// </list>
 /// A second launch shows a hidden Island again (and its debug panel when started with <c>--debug</c>).
@@ -39,6 +42,7 @@ public partial class App : Application
     private const string ShowEventName = @"Local\IrisAura.Island.Show";
     private const string ShowDebugEventName = @"Local\IrisAura.Island.ShowDebug";
     private const string ShowSettingsEventName = @"Local\IrisAura.Island.ShowSettings";
+    private const string ShowDrawerEventName = @"Local\IrisAura.Island.ShowNotifications";
 
     private readonly List<RegisteredWaitHandle> _waits = [];
     private readonly List<EventWaitHandle> _events = [];
@@ -55,6 +59,9 @@ public partial class App : Application
     private CoreAudioLevelMeter? _levels;
     private CapabilityUsageMonitor? _capabilities;
     private TimerProvider? _timers;
+    private NotificationProvider? _notifications;
+    private NotificationDrawer? _drawer;
+    private NotificationDrawerViewModel? _drawerModel;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -67,6 +74,8 @@ public partial class App : Application
         var quit = args.Contains("--quit", StringComparer.OrdinalIgnoreCase);
         var debug = args.Contains("--debug", StringComparer.OrdinalIgnoreCase);
         var openSettings = args.Contains("--settings", StringComparer.OrdinalIgnoreCase);
+        var openDrawer = args.Contains("--notifications", StringComparer.OrdinalIgnoreCase);
+        var requestNotificationAccess = args.Contains("--allow-notifications", StringComparer.OrdinalIgnoreCase);
         var perfOnly = args.Contains("--perf", StringComparer.OrdinalIgnoreCase);
         var selfTestIndex = Array.FindIndex(args, a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase)
             || a.Equals("--perf", StringComparison.OrdinalIgnoreCase));
@@ -98,6 +107,64 @@ public partial class App : Application
             return;
         }
 
+        if (args.Contains("--unregister-identity", StringComparer.OrdinalIgnoreCase))
+        {
+            // Uninstall (MSI custom action, as the installing user) or support: remove this user's identity package.
+            ConfigureLogging();
+            Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                var result = await IdentityPackage.UnregisterAsync();
+                Log.CloseAndFlush();
+                Shutdown(result.Succeeded ? 0 : 1);
+            }));
+            return;
+        }
+
+        if (args.Contains("--register-identity", StringComparer.OrdinalIgnoreCase))
+        {
+            // Support / test devices: register this user's identity package without the settings window.
+            ConfigureLogging();
+            Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                var result = await IdentityPackage.RegisterAsync();
+                Console.Out.WriteLine(result.Message);
+                Log.CloseAndFlush();
+                Shutdown(result.Succeeded ? 0 : 1);
+            }));
+            return;
+        }
+
+        var notificationProbeIndex = Array.FindIndex(args, a => a.Equals("--notification-probe", StringComparison.OrdinalIgnoreCase));
+        if (notificationProbeIndex >= 0)
+        {
+            // Diagnostic only (ADR 0015 evidence): identity, registration, access and the NUMBER of notifications.
+            // Never any notification content, app name or id.
+            var probePath = notificationProbeIndex + 1 < args.Length ? args[notificationProbeIndex + 1] : "notification-probe.json";
+            Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                var watchIndex = Array.FindIndex(args, a => a.Equals("--watch", StringComparison.OrdinalIgnoreCase));
+                var watch = watchIndex >= 0 && watchIndex + 1 < args.Length && int.TryParse(args[watchIndex + 1], out var w) ? w : 0;
+                Shutdown(await NotificationProbe.RunAsync(probePath, args.Contains("--request-access", StringComparer.OrdinalIgnoreCase), watch));
+            }));
+            return;
+        }
+
+        var restartIndex = Array.FindIndex(args, a => a.Equals("--restart-after", StringComparison.OrdinalIgnoreCase));
+        if (restartIndex >= 0 && restartIndex + 1 < args.Length && int.TryParse(args[restartIndex + 1], out var previousPid))
+        {
+            // Restart after turning notifications on or off: package identity applies to new processes only, and the
+            // previous Island must release the single-instance lock first.
+            try
+            {
+                using var previous = Process.GetProcessById(previousPid);
+                previous.WaitForExit(15_000);
+            }
+            catch (ArgumentException)
+            {
+                // already gone
+            }
+        }
+
         var bundleIndex = Array.FindIndex(args, a => a.Equals("--support-bundle", StringComparison.OrdinalIgnoreCase));
         if (bundleIndex >= 0 && bundleIndex + 1 < args.Length)
         {
@@ -111,6 +178,15 @@ public partial class App : Application
         {
             // Diagnostic only: renders the settings window with sample data to a PNG; reads and writes no settings.
             Settings.SettingsSnapshot.Render(args[settingsShotIndex + 1]);
+            Shutdown(0);
+            return;
+        }
+
+        var notificationShotIndex = Array.FindIndex(args, a => a.Equals("--notifications-snapshot", StringComparison.OrdinalIgnoreCase));
+        if (notificationShotIndex >= 0 && notificationShotIndex + 1 < args.Length)
+        {
+            // Diagnostic only: banner and drawer with sample notifications to a PNG; reads no real notifications.
+            NotificationSnapshot.Render(args[notificationShotIndex + 1]);
             Shutdown(0);
             return;
         }
@@ -150,7 +226,8 @@ public partial class App : Application
         if (!createdNew)
         {
             // Another instance owns the session: forward the request and exit.
-            Signal(quit ? QuitEventName : debug ? ShowDebugEventName : openSettings ? ShowSettingsEventName : ShowEventName);
+            Signal(quit ? QuitEventName : debug ? ShowDebugEventName : openSettings ? ShowSettingsEventName
+                : openDrawer ? ShowDrawerEventName : ShowEventName);
             if (selfTestPath is not null)
             {
                 File.WriteAllText(selfTestPath, "{ \"error\": \"IrisAura Island is already running; run 'IrisAura.Island.exe --quit' first.\" }");
@@ -242,6 +319,13 @@ public partial class App : Application
         _calls = new CallProvider(_capabilities, new AudioSessionActivity(), apps: Settings.CallAppList.ToCallApps(settings.CallApps));
         Add(_calls, enabledByDefault: false); // beta (§8.6.8)
 
+        // Notifications (§8.6.9, ADR 0015): reports itself unavailable until the user turns them on in Settings. The
+        // self-test never reads the user's real notifications.
+        _notifications = new NotificationProvider(
+            selfTestPath is null ? () => new UserNotificationSource() : () => new UnavailableNotificationSource(),
+            PrefsFrom(settings));
+        Add(_notifications);
+
         // Activity SDK (§8.6.14): the per-user pipe. The self-test uses its own pipe name so it never collides with
         // (or is mistaken for) a running Island.
         var sdk = new SdkActivityProvider(
@@ -259,11 +343,18 @@ public partial class App : Application
                 MediaActivityState => new MediaActivityView(activity, levels, visuals, (id, action) => _controller?.InvokeAction(id, action), id => _controller?.OpenApp(id)),
                 TimerState => new TimerActivityView(activity, (id, action) => _controller?.InvokeAction(id, action)),
                 BluetoothDeviceInfo => new DeviceActivityView(activity),
+                NotificationVisual => new NotificationActivityView(activity),
                 _ => null,
             },
             settingsStore)
-        { DebugMenuEnabled = debug, TimerProviderId = TimerProvider.ProviderId, HideWhenSourceAppInFront = selfTestPath is not null || settings.HideWhenSourceAppInFront };
+        {
+            DebugMenuEnabled = debug,
+            TimerProviderId = TimerProvider.ProviderId,
+            HideWhenSourceAppInFront = selfTestPath is not null || settings.HideWhenSourceAppInFront,
+            NotificationsDuringWindowsQuiet = settings.NotificationsDuringWindowsQuiet,
+        };
         _controller.HiddenProviders.Add(DebugActivityProvider.ProviderId);
+        _controller.HiddenProviders.Add(NotificationProvider.ProviderId); // switched in Settings → Notifications
         _controller.SdkApps = () => sdk.Apps;
         _controller.SetSdkAppBlocked = (key, blocked) =>
         {
@@ -278,6 +369,8 @@ public partial class App : Application
         _controller.QuitRequested += (_, _) => Shutdown(0);
         _controller.DebugPanelRequested += (_, _) => ShowDebugPanel();
         _controller.SettingsRequested += (_, _) => ShowSettings();
+        _controller.NotificationsRequested += (_, _) => ToggleDrawer();
+        _island.DrawerHotkeyPressed += (_, _) => ToggleDrawer();
         var timers = _timers;
         _controller.StartTimerRequested += (_, duration) => timers.StartTimer(duration);
         _island.TimerHotkeyPressed += (_, _) => timers.StartOrToggle();
@@ -333,6 +426,8 @@ public partial class App : Application
             ShowSettings();
         });
 
+        Listen(ShowDrawerEventName, () => ToggleDrawer(forceOpen: true));
+
         if (debug && selfTestPath is null)
         {
             ShowDebugPanel();
@@ -342,6 +437,132 @@ public partial class App : Application
         {
             ShowSettings();
         }
+
+        if (requestNotificationAccess && selfTestPath is null && IdentityPackage.HasIdentity)
+        {
+            // Just turned on in Settings and restarted with identity: ask Windows now (its own consent prompt).
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () => await RequestNotificationAccessAsync()));
+        }
+
+        if (openDrawer && selfTestPath is null)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => ToggleDrawer(forceOpen: true)));
+        }
+    }
+
+    private static NotificationPrefs PrefsFrom(IslandSettings settings) => new(
+        settings.NotificationsHideContent,
+        settings.NotificationsBlockedApps.Select(a => a.Id).ToHashSet(StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>Asks Windows for notification access and (re)starts the provider when it is allowed.</summary>
+    private async Task<NotificationAccess> RequestNotificationAccessAsync()
+    {
+        var access = await UserNotificationSource.RequestAccessAsync();
+        Log.Information("Notification access: {Access}", access);
+        if (access == NotificationAccess.Allowed && _controller is not null && _host is not null)
+        {
+            _controller.SetProviderEnabled(NotificationProvider.ProviderId, true); // retries an unavailable provider
+        }
+
+        return access;
+    }
+
+    /// <summary>Starts a new Island that waits for this one to exit, then exits (package identity needs a new process).</summary>
+    private void Restart(params string[] extraArgs)
+    {
+        if (StartReplacement(extraArgs))
+        {
+            Shutdown(0);
+        }
+    }
+
+    /// <summary>Starts an Island that waits until this process has exited; false if it could not be started.</summary>
+    private static bool StartReplacement(params string[] extraArgs)
+    {
+        try
+        {
+            var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+            start.ArgumentList.Add("--restart-after");
+            start.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            foreach (var arg in extraArgs)
+            {
+                start.ArgumentList.Add(arg);
+            }
+
+            Process.Start(start)?.Dispose();
+            return true;
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Log.Warning("Restart failed ({Error})", ex.GetType().Name);
+            return false;
+        }
+    }
+
+    /// <summary>Opens the notification drawer at the right edge of the Island's display, or closes it.</summary>
+    private void ToggleDrawer(bool forceOpen = false)
+    {
+        if (_island is null || _notifications is null || _options is null)
+        {
+            return;
+        }
+
+        if (_drawer is not null)
+        {
+            if (!forceOpen)
+            {
+                _drawer.Close();
+            }
+            else
+            {
+                _drawer.Activate();
+            }
+
+            return;
+        }
+
+        var notifications = _notifications;
+        _drawerModel = new NotificationDrawerViewModel(
+            item =>
+            {
+                _drawer?.Close();
+                if (!AppActivator.TryActivate(item.AppId))
+                {
+                    Log.Information("Notification app could not be brought to the front");
+                }
+            },
+            notifications.Remove,
+            ids =>
+            {
+                foreach (var id in ids)
+                {
+                    notifications.Remove(id);
+                }
+            });
+        RefreshDrawer();
+        _drawer = new NotificationDrawer(_drawerModel, _options);
+        _island.RegisterOwnedWindow(_drawer);
+        EventHandler onChanged = (_, _) => Dispatcher.BeginInvoke(RefreshDrawer);
+        notifications.Changed += onChanged;
+        _drawer.ClearAllRequested += (_, _) => notifications.ClearAll();
+        _drawer.SettingsRequested += (_, _) => ShowSettings();
+        _drawer.Closed += (_, _) =>
+        {
+            notifications.Changed -= onChanged;
+            _drawer = null;
+            _drawerModel = null;
+        };
+        _drawer.ShowOn(_island.CurrentMonitor);
+    }
+
+    private void RefreshDrawer()
+    {
+        if (_drawerModel is null || _notifications is null)
+        {
+            return;
+        }
+
+        _drawerModel.Update(_notifications.Current, _notifications.Prefs, _notifications.Access, _notifications.IsRunning, DateTimeOffset.Now);
     }
 
     /// <summary>Opens (or brings forward) the settings window (BLUEPRINT §8.7).</summary>
@@ -363,6 +584,7 @@ public partial class App : Application
         var options = _options;
         var calls = _calls;
         var host = _host;
+        var notifications = _notifications;
         _settingsWindow = new Settings.SettingsWindow(new Settings.SettingsContext
         {
             Get = () => controller.Settings,
@@ -371,6 +593,8 @@ public partial class App : Application
                 controller.SaveSettings(s => change(s).Normalized());
                 options.Apply(controller.Settings);
                 controller.HideWhenSourceAppInFront = controller.Settings.HideWhenSourceAppInFront;
+                controller.NotificationsDuringWindowsQuiet = controller.Settings.NotificationsDuringWindowsQuiet;
+                notifications?.SetPrefs(PrefsFrom(controller.Settings));
                 island.ApplyOptions();
                 controller.Refresh();
             },
@@ -383,6 +607,51 @@ public partial class App : Application
             DataFolder = Path.GetDirectoryName(IslandSettingsStore.DefaultPath)!,
             CreateSupportFile = CreateSupportBundle,
             NoticesPath = Path.Combine(AppContext.BaseDirectory, "THIRD_PARTY_NOTICES.txt"),
+            Notifications = notifications is null ? null : new Settings.NotificationSettingsContext
+            {
+                Status = () => new Settings.NotificationStatus(
+                    IdentityPackage.IsShipped, IdentityPackage.IsRegistered(), IdentityPackage.HasIdentity,
+                    notifications.IsRunning ? NotificationAccess.Allowed : UserNotificationSource.CurrentAccess(), notifications.IsRunning),
+                TurnOnAsync = async () =>
+                {
+                    var result = await IdentityPackage.RegisterAsync();
+                    if (result.Succeeded)
+                    {
+                        controller.SetProviderEnabled(NotificationProvider.ProviderId, true);
+                        Restart("--settings", "--allow-notifications");
+                    }
+
+                    return result;
+                },
+                RequestAccessAsync = RequestNotificationAccessAsync,
+                TurnOffAsync = async () =>
+                {
+                    // Removing the package Windows runs this Island under closes this Island, so the replacement is
+                    // started first; it waits until this process has exited.
+                    var replacement = IdentityPackage.HasIdentity && StartReplacement("--settings");
+                    var result = await IdentityPackage.UnregisterAsync();
+                    if (result.Succeeded && !replacement)
+                    {
+                        Restart("--settings");
+                    }
+                    else if (replacement)
+                    {
+                        Shutdown(0);
+                    }
+
+                    return result;
+                },
+                IsShown = () => controller.Settings.IsEnabled(NotificationProvider.ProviderId, true),
+                SetShown = shown => controller.SetProviderEnabled(NotificationProvider.ProviderId, shown),
+                Apps = () => notifications.Current
+                    .Select(n => new NotificationAppSetting(n.AppId, n.AppName))
+                    .Concat(controller.Settings.NotificationsBlockedApps)
+                    .Where(a => a.Id.Length > 0)
+                    .DistinctBy(a => a.Id, StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .ToList(),
+                OpenDrawer = () => ToggleDrawer(forceOpen: true),
+            },
         });
         island.RegisterOwnedWindow(_settingsWindow);
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
@@ -402,6 +671,7 @@ public partial class App : Application
             handle.Dispose();
         }
 
+        _drawer?.Close();
         _host?.StopAll();
         _controller?.Dispose();
         _levels?.Dispose();

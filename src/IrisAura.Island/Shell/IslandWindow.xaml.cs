@@ -33,6 +33,7 @@ public partial class IslandWindow : Window
 {
     private const int FocusHotkeyId = 0x4941;
     private const int TimerHotkeyId = 0x4942;
+    private const int DrawerHotkeyId = 0x4943;
     private const double PrivacyDotGap = 7;
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(1000.0 / 30);
     private static readonly TimeSpan FarPollInterval = TimeSpan.FromMilliseconds(100);
@@ -81,6 +82,7 @@ public partial class IslandWindow : Window
     private double _windowWidth = IslandLayout.WindowWidth;
     private double _windowHeight = IslandLayout.WindowHeight;
     private bool _pinnedByDrag;
+    private Views.IAccentSource? _accentSource;
 
     public IslandWindow(IslandOptions options)
     {
@@ -100,6 +102,7 @@ public partial class IslandWindow : Window
         _hover.LeaveDelay = options.LeaveDelay;
         _morph.ReducedMotion = IsReducedMotion;
         _morph.SnapTo(IslandLayout.Idle);
+        ApplyGlass();
         ApplyGeometry();
 
         _pollTimer = new DispatcherTimer(DispatcherPriority.Input, Dispatcher) { Interval = PollInterval };
@@ -160,6 +163,9 @@ public partial class IslandWindow : Window
     /// <summary>The timer shortcut (Ctrl+Alt+Shift+T) was pressed.</summary>
     public event EventHandler? TimerHotkeyPressed;
 
+    /// <summary>Ctrl+Alt+Shift+N: open or close the notification drawer (ADR 0015).</summary>
+    public event EventHandler? DrawerHotkeyPressed;
+
     /// <summary>The focus shortcut was pressed while the user had hidden the Island (show it again).</summary>
     public event EventHandler? HotkeyPressedWhileHidden;
 
@@ -205,6 +211,9 @@ public partial class IslandWindow : Window
     private bool CanOpen => Dashboard is not null ? _presentation.State != IslandBaseState.Banner : _presentation.CanExpand;
 
     public bool TimerHotkeyRegistered { get; private set; }
+
+    /// <summary>Ctrl+Alt+Shift+N was registered (ADR 0015).</summary>
+    public bool DrawerHotkeyRegistered { get; private set; }
 
     /// <summary>Microphone dot shown (BLUEPRINT §8.6.7).</summary>
     public bool MicrophoneDotVisible => MicDot.Visibility == Visibility.Visible;
@@ -256,6 +265,12 @@ public partial class IslandWindow : Window
             Serilog.Log.Warning("Timer shortcut {Shortcut} is in use by another app; left unbound", _options.TimerHotkeyText);
         }
 
+        DrawerHotkeyRegistered = RegisterHotKey(_hwnd, DrawerHotkeyId, _options.DrawerHotkeyModifiers | MOD_NOREPEAT, _options.DrawerHotkeyKey);
+        if (!DrawerHotkeyRegistered)
+        {
+            Serilog.Log.Warning("Notification drawer shortcut {Shortcut} is in use by another app; left unbound", _options.DrawerHotkeyText);
+        }
+
         NativeMethods.ForegroundChanged += OnForegroundChanged;
         NativeMethods.StartForegroundHook();
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -289,6 +304,13 @@ public partial class IslandWindow : Window
         {
             UnregisterHotKey(_hwnd, TimerHotkeyId);
         }
+
+        if (DrawerHotkeyRegistered)
+        {
+            UnregisterHotKey(_hwnd, DrawerHotkeyId);
+        }
+
+        SetAccentSource(null);
 
         _source?.RemoveHook(WndProc);
         foreach (var activity in _visibleActivities)
@@ -324,6 +346,11 @@ public partial class IslandWindow : Window
             case WM_HOTKEY when wParam == TimerHotkeyId:
                 handled = true;
                 TimerHotkeyPressed?.Invoke(this, EventArgs.Empty);
+                break;
+
+            case WM_HOTKEY when wParam == DrawerHotkeyId:
+                handled = true;
+                DrawerHotkeyPressed?.Invoke(this, EventArgs.Empty);
                 break;
 
             case WM_SETTINGCHANGE:
@@ -418,6 +445,7 @@ public partial class IslandWindow : Window
     /// <summary>Re-reads options (debug panel / settings).</summary>
     public void ApplyOptions()
     {
+        ApplyGlass();
         _hover.EnterDelay = _options.HoverDelay;
         _hover.LeaveDelay = _options.LeaveDelay;
         _morph.ReducedMotion = IsReducedMotion;
@@ -736,6 +764,9 @@ public partial class IslandWindow : Window
         }
 
         UpdateVisibleActivities(key.Activity, bubble);
+        SetAccentSource(_options.Glass && state is IslandVisualState.Compact or IslandVisualState.Split or IslandVisualState.Banner
+            ? key.Activity as Views.IAccentSource
+            : null);
 
         _morph.ReducedMotion = IsReducedMotion;
         if (contentChanged || target != _morph.Target)
@@ -1009,7 +1040,79 @@ public partial class IslandWindow : Window
             ? (Brush)FindResource("Aura.Error")
             : _focusMode && IsKeyboardFocusWithin
                 ? (Brush)FindResource("Aura.Cyan")
-                : Brushes.Transparent;
+                : _options.Glass ? (Brush)FindResource("Aura.Glass.Edge") : Brushes.Transparent;
+    }
+
+    // ---------------------------------------------------------------- glass (ADR 0015)
+
+    /// <summary>
+    /// Glass look: a translucent dark pill (Aura.Glass) with a light edge and sheen, tinted by the shown activity's own
+    /// colour (album art, app icon). It is painted, not a blur of the desktop: the Island is a layered window, which the
+    /// documented Windows backdrops do not support. Off: the solid black pill of BLUEPRINT §0.4.
+    /// </summary>
+    private void ApplyGlass()
+    {
+        var glass = _options.Glass;
+        var fill = (Brush)FindResource(glass ? "Aura.Glass" : "Aura.Void");
+        Pill.Background = fill;
+        Bubble.Background = fill;
+        Pill.BorderThickness = new Thickness(glass ? 1 : 1.5);
+        GlassSheen.Visibility = glass ? Visibility.Visible : Visibility.Collapsed;
+        if (!glass)
+        {
+            SetAccentSource(null);
+        }
+
+        UpdateBorder();
+    }
+
+    private void SetAccentSource(Views.IAccentSource? source)
+    {
+        if (ReferenceEquals(source, _accentSource))
+        {
+            return;
+        }
+
+        if (_accentSource is not null)
+        {
+            _accentSource.PropertyChanged -= OnAccentChanged;
+        }
+
+        _accentSource = source;
+        if (source is not null)
+        {
+            source.PropertyChanged += OnAccentChanged;
+        }
+
+        ApplyTint(source?.Accent);
+    }
+
+    private void OnAccentChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (ReferenceEquals(sender, _accentSource) && e.PropertyName is null or "" or nameof(Views.IAccentSource.Accent))
+        {
+            ApplyTint(_accentSource?.Accent);
+        }
+    }
+
+    private void ApplyTint(Color? accent)
+    {
+        if (accent is { } c)
+        {
+            GlassTintCore.Color = Color.FromArgb(0x70, c.R, c.G, c.B);
+            GlassTintEdge.Color = Color.FromArgb(0x00, c.R, c.G, c.B);
+        }
+
+        var target = accent is null ? 0.0 : 1.0;
+        if (IsReducedMotion)
+        {
+            GlassTint.BeginAnimation(OpacityProperty, null);
+            GlassTint.Opacity = target;
+        }
+        else
+        {
+            GlassTint.BeginAnimation(OpacityProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(260)));
+        }
     }
 
     // ---------------------------------------------------------------- keyboard focus mode

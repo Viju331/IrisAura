@@ -68,6 +68,7 @@
         <RadioButton x:Name="MonitorPrimary" GroupName="Monitor" Content="Main display" Checked="OnShellChanged" />
         <RadioButton x:Name="MonitorCursor" GroupName="Monitor" Content="The display with the mouse pointer" Checked="OnShellChanged" />
       </WrapPanel>
+      <CheckBox x:Name="Glass" Content="Glass look, tinted with each app's own colour" Checked="OnShellChanged" Unchecked="OnShellChanged" />
       <CheckBox x:Name="AutoHide" Content="Shrink to a thin line when there is nothing to show" Checked="OnShellChanged" Unchecked="OnShellChanged" />
       <CheckBox x:Name="OverFullscreen" Content="Show over full-screen apps, video and games" Checked="OnShellChanged" Unchecked="OnShellChanged" />
       <CheckBox x:Name="HideInFront" Content="Hide an activity while its own app is in front" Checked="OnShellChanged" Unchecked="OnShellChanged" />
@@ -80,7 +81,28 @@
         <RadioButton x:Name="MotionReduced" GroupName="Motion" Content="Reduced" Checked="OnShellChanged" />
         <RadioButton x:Name="MotionFull" GroupName="Motion" Content="Full" Checked="OnShellChanged" />
       </WrapPanel>
-      <TextBlock Style="{StaticResource Note}" Text="Keyboard: Ctrl+Alt+Shift+I moves focus to the Island; Ctrl+Alt+Shift+T starts or pauses a timer." />
+      <TextBlock Style="{StaticResource Note}" Text="Keyboard: Ctrl+Alt+Shift+I moves focus to the Island; Ctrl+Alt+Shift+T starts or pauses a timer; Ctrl+Alt+Shift+N opens the notification panel." />
+
+      <!-- Notifications (BLUEPRINT 8.6.9, ADR 0015) -->
+      <StackPanel x:Name="NotificationsSection">
+        <TextBlock Text="Notifications" Style="{StaticResource Section}" />
+        <TextBlock x:Name="NotifyStatus" Style="{StaticResource Note}" />
+        <WrapPanel>
+          <Button x:Name="NotifyTurnOn" Content="Turn on notifications" Click="OnNotifyTurnOn" />
+          <Button x:Name="NotifyAllow" Content="Allow access…" Click="OnNotifyAllow" />
+          <Button x:Name="NotifyDrawer" Content="Open the notification panel" Click="OnNotifyDrawer" />
+          <Button x:Name="NotifyTurnOff" Content="Turn off" Click="OnNotifyTurnOff" />
+        </WrapPanel>
+        <CheckBox x:Name="NotifyShow" Content="Show notifications on the Island" Click="OnNotifyShow" />
+        <CheckBox x:Name="NotifyHide" Content="Hide what they say (show the app name only)" Checked="OnNotifyChanged" Unchecked="OnNotifyChanged" />
+        <CheckBox x:Name="NotifyDuringQuiet" Content="Keep showing them while Windows Do not disturb is on" Checked="OnNotifyChanged" Unchecked="OnNotifyChanged" />
+        <TextBlock Style="{StaticResource Note}" Text="To see notifications only on the Island: turn on Do not disturb in Windows (or turn off &quot;Show notification banners&quot; for each app) and tick the option above. Notifications still reach the Windows notification centre, where the Island reads them. Windows has no supported way for another app to hide its pop-ups. Notification text stays in memory and is never saved or logged." />
+        <WrapPanel>
+          <Button Content="Open Windows notification settings" Click="OnWindowsNotificationSettings" />
+        </WrapPanel>
+        <TextBlock Text="Apps (untick one to keep its notifications off the Island)" Style="{StaticResource Note}" Margin="0,10,0,2" />
+        <StackPanel x:Name="NotifyApps" />
+      </StackPanel>
 
       <!-- Activities -->
       <TextBlock Text="Activities" Style="{StaticResource Section}" />

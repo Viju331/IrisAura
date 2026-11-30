@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using IrisAura.Island.Engine;
 using IrisAura.Island.Providers.Calls;
+using IrisAura.Island.Providers.Notifications;
 using IrisAura.Island.Providers.Sdk;
 using Serilog;
 
@@ -35,6 +36,56 @@ public sealed class SettingsContext
 
     /// <summary>Writes a redacted support file to the given path (Phase 9); false on failure.</summary>
     public Func<string, bool>? CreateSupportFile { get; init; }
+
+    /// <summary>Notifications (ADR 0015); <see langword="null"/> hides the section.</summary>
+    public NotificationSettingsContext? Notifications { get; init; }
+}
+
+/// <summary>Where notifications stand for this user.</summary>
+/// <param name="Shipped">The identity package is next to the exe.</param>
+/// <param name="Registered">The identity package is registered for this user.</param>
+/// <param name="HasIdentity">This Island process runs with package identity.</param>
+/// <param name="Access">Windows' answer for notification access.</param>
+/// <param name="Running">The notification provider is reading notifications.</param>
+public sealed record NotificationStatus(bool Shipped, bool Registered, bool HasIdentity, NotificationAccess Access, bool Running)
+{
+    /// <summary>The sentence shown at the top of the section (pure; unit-tested).</summary>
+    public string Describe() => this switch
+    {
+        { Running: true } => "On: notifications from your apps drop from the Island and are listed in the notification panel.",
+        { Shipped: false, Registered: false } => "Not available in this build: the notification package is missing.",
+        { Registered: false } => "Off. Turning them on registers a small IrisAura package for your account (no admin rights) and restarts the Island once.",
+        { HasIdentity: false } => "Almost there: restart the Island. If IrisAura was moved or reinstalled in another folder, choose \"Turn on notifications\" again.",
+        { Access: NotificationAccess.Denied } => "Windows does not allow the Island to read notifications. Choose \"Allow access…\" or allow it in Windows Settings → Privacy & security → Notifications.",
+        { Access: NotificationAccess.Unspecified } => "One more step: choose \"Allow access…\" and confirm in the Windows prompt.",
+        { Access: NotificationAccess.Unsupported } => "This version of Windows does not let apps read notifications.",
+        _ => "Notifications are switched off on the Island.",
+    };
+}
+
+/// <summary>Notification actions the settings window can take (supplied by the App).</summary>
+public sealed class NotificationSettingsContext
+{
+    public required Func<NotificationStatus> Status { get; init; }
+
+    /// <summary>Registers the identity package and restarts the Island on success.</summary>
+    public required Func<Task<IdentityResult>> TurnOnAsync { get; init; }
+
+    /// <summary>Asks Windows for access (its consent prompt) and starts the provider when allowed.</summary>
+    public required Func<Task<NotificationAccess>> RequestAccessAsync { get; init; }
+
+    /// <summary>Removes the identity package and restarts the Island.</summary>
+    public required Func<Task<IdentityResult>> TurnOffAsync { get; init; }
+
+    /// <summary>Whether the provider is switched on in settings.</summary>
+    public required Func<bool> IsShown { get; init; }
+
+    public required Action<bool> SetShown { get; init; }
+
+    /// <summary>Apps seen in notifications this session plus the blocked ones.</summary>
+    public required Func<IReadOnlyList<NotificationAppSetting>> Apps { get; init; }
+
+    public required Action OpenDrawer { get; init; }
 }
 
 /// <summary>
@@ -59,7 +110,10 @@ public partial class SettingsWindow : Window
         _loading = true;
         var s = _context.Get();
         (s.Monitor == "FollowCursor" ? MonitorCursor : MonitorPrimary).IsChecked = true;
+        Glass.IsChecked = s.GlassAppearance;
         AutoHide.IsChecked = s.AutoHideWhenIdle;
+        NotifyHide.IsChecked = s.NotificationsHideContent;
+        NotifyDuringQuiet.IsChecked = s.NotificationsDuringWindowsQuiet;
         OverFullscreen.IsChecked = s.ShowOverFullscreen;
         HideInFront.IsChecked = s.HideWhenSourceAppInFront;
         HoverDelay.Value = s.HoverDelayMs;
@@ -74,6 +128,7 @@ public partial class SettingsWindow : Window
 
     private void RefreshLists()
     {
+        RefreshNotifications();
         ProviderList.Children.Clear();
         foreach (var p in _context.Providers().Where(p => !_context.HiddenProviders.Contains(p.Id)))
         {
@@ -121,6 +176,7 @@ public partial class SettingsWindow : Window
         _context.SaveAndApply(s => s with
         {
             Monitor = monitor,
+            GlassAppearance = Glass.IsChecked == true,
             AutoHideWhenIdle = AutoHide.IsChecked == true,
             ShowOverFullscreen = OverFullscreen.IsChecked == true,
             HideWhenSourceAppInFront = HideInFront.IsChecked == true,
@@ -164,6 +220,137 @@ public partial class SettingsWindow : Window
     }
 
     private void OnOpenData(object sender, RoutedEventArgs e) => Open(_context.DataFolder);
+
+    // ---------------------------------------------------------------- notifications (ADR 0015)
+
+    private void RefreshNotifications()
+    {
+        if (_context.Notifications is not { } n)
+        {
+            NotificationsSection.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var status = n.Status();
+        NotifyStatus.Text = status.Describe();
+        NotifyTurnOn.Visibility = !status.HasIdentity && status.Shipped ? Visibility.Visible : Visibility.Collapsed;
+        NotifyAllow.Visibility = status.HasIdentity && status.Access is NotificationAccess.Unspecified or NotificationAccess.Denied
+            ? Visibility.Visible : Visibility.Collapsed;
+        NotifyTurnOff.Visibility = status.Registered ? Visibility.Visible : Visibility.Collapsed;
+        NotifyDrawer.IsEnabled = status.Running;
+        var wasLoading = _loading;
+        _loading = true;
+        NotifyShow.IsChecked = n.IsShown();
+        _loading = wasLoading;
+
+        NotifyApps.Children.Clear();
+        var blocked = _context.Get().NotificationsBlockedApps;
+        var apps = n.Apps();
+        if (apps.Count == 0)
+        {
+            NotifyApps.Children.Add(new TextBlock { Text = "Apps appear here after their first notification.", Style = (Style)FindResource("Note") });
+        }
+
+        foreach (var app in apps)
+        {
+            var isBlocked = blocked.Any(b => string.Equals(b.Id, app.Id, StringComparison.OrdinalIgnoreCase));
+            var box = new CheckBox { Content = app.Name, IsChecked = !isBlocked };
+            box.Click += (_, _) => _context.SaveAndApply(s =>
+            {
+                var list = s.NotificationsBlockedApps.Where(b => !string.Equals(b.Id, app.Id, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (box.IsChecked != true)
+                {
+                    list.Add(app);
+                }
+
+                return s with { NotificationsBlockedApps = list };
+            });
+            NotifyApps.Children.Add(box);
+        }
+    }
+
+    private async void OnNotifyTurnOn(object sender, RoutedEventArgs e)
+    {
+        if (_context.Notifications is not { } n)
+        {
+            return;
+        }
+
+        NotifyTurnOn.IsEnabled = false;
+        NotifyStatus.Text = "Turning notifications on…";
+        var result = await n.TurnOnAsync();
+        NotifyStatus.Text = result.Message;
+        NotifyTurnOn.IsEnabled = true;
+    }
+
+    private async void OnNotifyAllow(object sender, RoutedEventArgs e)
+    {
+        if (_context.Notifications is not { } n)
+        {
+            return;
+        }
+
+        var access = await n.RequestAccessAsync();
+        RefreshNotifications();
+        if (access != NotificationAccess.Allowed)
+        {
+            NotifyStatus.Text = "Windows did not allow access. You can allow it in Windows Settings → Privacy & security → Notifications, then come back here.";
+        }
+    }
+
+    private async void OnNotifyTurnOff(object sender, RoutedEventArgs e)
+    {
+        if (_context.Notifications is not { } n)
+        {
+            return;
+        }
+
+        NotifyTurnOff.IsEnabled = false;
+        var result = await n.TurnOffAsync();
+        NotifyStatus.Text = result.Message;
+        NotifyTurnOff.IsEnabled = true;
+    }
+
+    private void OnNotifyDrawer(object sender, RoutedEventArgs e) => _context.Notifications?.OpenDrawer();
+
+    private void OnNotifyShow(object sender, RoutedEventArgs e)
+    {
+        if (_loading || _context.Notifications is not { } n)
+        {
+            return;
+        }
+
+        n.SetShown(NotifyShow.IsChecked == true);
+        Dispatcher.BeginInvoke(RefreshNotifications, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void OnNotifyChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _context.SaveAndApply(s => s with
+        {
+            NotificationsHideContent = NotifyHide.IsChecked == true,
+            NotificationsDuringWindowsQuiet = NotifyDuringQuiet.IsChecked == true,
+        });
+    }
+
+    private void OnWindowsNotificationSettings(object sender, RoutedEventArgs e) => OpenUri("ms-settings:notifications");
+
+    private static void OpenUri(string uri)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            Log.Information("Settings could not open a Windows settings page: {Error}", ex.GetType().Name);
+        }
+    }
 
     private void OnSupportFile(object sender, RoutedEventArgs e)
     {

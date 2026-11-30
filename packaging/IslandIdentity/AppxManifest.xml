@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  IrisAura Island sparse identity package (BLUEPRINT §8.6.9, §12.1; ADR 0015).
+
+  Gives IrisAura.Island.exe package identity so it can use the Windows notification listener. The package holds only
+  this manifest and its logos; the app itself stays in its install folder (the "external location").
+  scripts/build-identity-package.ps1 stamps the version and Publisher, packs it with makeappx and signs it.
+  The Island registers it per user when the user turns notifications on in Settings (no admin rights needed).
+
+  Publisher must equal the signing certificate's subject AND the publisher in src/IrisAura.Island/app.manifest.
+-->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap3 uap10 rescap">
+  <Identity Name="IrisAura.Island" Publisher="$(Publisher)" Version="$(Version)" ProcessorArchitecture="neutral" />
+  <Properties>
+    <DisplayName>IrisAura Island</DisplayName>
+    <PublisherDisplayName>IrisAura</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
+  </Properties>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <uap3:Capability Name="userNotificationListener" />
+  </Capabilities>
+  <Applications>
+    <Application Id="IrisAura.Island" Executable="IrisAura.Island.exe"
+                 uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
+      <uap:VisualElements AppListEntry="none" DisplayName="IrisAura Island" Description="IrisAura Island"
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
+    </Application>
+  </Applications>
+</Package>

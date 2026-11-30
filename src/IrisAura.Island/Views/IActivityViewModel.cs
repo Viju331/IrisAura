@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Windows.Media;
 using IrisAura.Island.Engine;
 using IrisAura.Island.Shell;
 
@@ -17,4 +19,14 @@ public interface IActivityViewModel : IIslandActivityView
 public interface IPanelAwareView
 {
     void SetInPanel(bool inPanel);
+}
+
+/// <summary>
+/// A view with its own colour (album art, app icon) that tints the glass pill and banner (ADR 0015). Raises
+/// <see cref="INotifyPropertyChanged.PropertyChanged"/> for <see cref="Accent"/> when it changes.
+/// </summary>
+public interface IAccentSource : INotifyPropertyChanged
+{
+    /// <summary>The tint, or <see langword="null"/> for the neutral glass.</summary>
+    Color? Accent { get; }
 }

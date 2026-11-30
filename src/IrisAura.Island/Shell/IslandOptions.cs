@@ -24,6 +24,9 @@ public sealed class IslandOptions
     /// <summary>With nothing to show, shrink the idle pill to a 4 px lip until the cursor reaches it (§8.1, §8.7).</summary>
     public bool AutoHideWhenIdle { get; set; }
 
+    /// <summary>Glass look (ADR 0015): translucent pill tinted with the activity's colour; off = the solid black pill.</summary>
+    public bool Glass { get; set; } = true;
+
     /// <summary>Copies the persisted user settings into these options (startup and the settings window).</summary>
     public void Apply(Engine.IslandSettings settings)
     {
@@ -37,6 +40,7 @@ public sealed class IslandOptions
             _ => ReducedMotionMode.FollowWindows,
         };
         AutoHideWhenIdle = settings.AutoHideWhenIdle;
+        Glass = settings.GlassAppearance;
     }
 
     /// <summary>Hover delay before expanding (100–500 ms in settings; 150 ms default).</summary>
@@ -60,4 +64,12 @@ public sealed class IslandOptions
     public uint TimerHotkeyKey { get; set; } = 0x54; // 'T'
 
     public string TimerHotkeyText => "Ctrl+Alt+Shift+T";
+
+    /// <summary>Notification drawer hotkey (ADR 0015): Ctrl+Alt+Shift+N opens or closes it (never the Windows key).</summary>
+    public uint DrawerHotkeyModifiers { get; set; } =
+        Interop.NativeMethods.MOD_CONTROL | Interop.NativeMethods.MOD_ALT | Interop.NativeMethods.MOD_SHIFT;
+
+    public uint DrawerHotkeyKey { get; set; } = 0x4E; // 'N'
+
+    public string DrawerHotkeyText => "Ctrl+Alt+Shift+N";
 }

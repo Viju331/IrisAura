@@ -103,6 +103,13 @@
                 Figures="M 6.6,3 L 9.6,6 L 8,8.6 C 9.2,11.2 12.8,14.8 15.4,16 L 18,14.4 L 21,17.4 L 19,20.4
                            C 11,21 3,13 3.6,5 Z" />
 
+  <!-- Notification drawer (ADR 0015): an original bell and a close cross on the 24-unit grid. -->
+  <PathGeometry x:Key="Aura.Glyph.Bell" po:Freeze="True"
+                Figures="M 12,3 C 8.7,3 6.5,5.6 6.5,9 V 13.5 L 4.5,16.5 V 17.5 H 19.5 V 16.5 L 17.5,13.5 V 9 C 17.5,5.6 15.3,3 12,3 Z
+                         M 9.5,19 H 14.5 C 14.3,20.3 13.3,21 12,21 C 10.7,21 9.7,20.3 9.5,19 Z" />
+  <PathGeometry x:Key="Aura.Glyph.Close" po:Freeze="True"
+                Figures="M 6.4,5 L 12,10.6 L 17.6,5 L 19,6.4 L 13.4,12 L 19,17.6 L 17.6,19 L 12,13.4 L 6.4,19 L 5,17.6 L 10.6,12 L 5,6.4 Z" />
+
   <!-- Recommended stroke thickness at the 24-unit design size. -->
   <system:Double x:Key="Aura.Glyph.StrokeThickness">1.6</system:Double>
 

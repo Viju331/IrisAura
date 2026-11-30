@@ -7,8 +7,8 @@ For whoever answers IrisAura Island support requests after handover (BLUEPRINT �
 1. Ask for: Windows version (Settings → System → About), IrisAura Island version (right-click the Island; the menu
    shows it), what happened, and when.
 2. Ask the user to create a support file: right-click the Island → *Settings…* → *Create a support file…*. Ask them to
-   open it first and remove anything they do not want to share. **Never ask for screenshots of notifications, media
-   titles, passwords or face images.**
+   open it first and remove anything they do not want to share. **Never ask for screenshots of notifications or the notification panel,
+   media titles, passwords or face images.**
 3. Never ask the user to disable antivirus, SmartScreen or Windows security features.
 
 ## 2. Reading a support file
@@ -31,7 +31,11 @@ For whoever answers IrisAura Island support requests after handover (BLUEPRINT �
 | Mic/camera dot missing | Exclusive-mode capture; Windows consent store not updating (KI-028) | Known limitation |
 | Calls not detected | Call detection off (beta); app not in the list; call in a browser tab | *Settings… → Activities* and *Calls* |
 | A source shows "stopped after an error" | Provider crashed and was isolated | Tick it again in *Settings… → Activities*; if it repeats, escalate with the support file |
-| Keyboard shortcut does nothing | Another app owns Ctrl+Alt+Shift+I or T | Log says "in use"; close the other app or live without it |
+| No notifications on the Island | Not turned on for this user; Windows access off; app unticked; Island quiet mode; Windows Do not disturb without "keep showing" | *Settings → Notifications*: read the status line and follow it; Windows Settings → Privacy & security → Notifications |
+| "Turn on notifications" fails: certificate not trusted | Development build on a PC without the development certificate | Use a production build; on a test PC trust the certificate (ADMIN_GUIDE.md) |
+| Notifications show twice (Windows pop-up and Island) | Expected: Windows always shows its own pop-up | Windows Do not disturb + *Keep showing them while Windows Do not disturb is on*, or turn off banners per app |
+| Notification panel looks solid, not frosted | Windows 10, Windows 11 before 22H2, or transparency effects off | Expected |
+| Keyboard shortcut does nothing | Another app owns Ctrl+Alt+Shift+I, T or N | Log says "in use"; close the other app or live without it |
 | SDK app's activities missing | App blocked; SDK switched off; CLI cannot verify the Island (development build) | *Settings… → External apps*; see ISLAND_SDK.md exit codes |
 | Slow or janky animations | Machine busy; first start after install (antivirus scan) | Check CPU load; `--selftest` on a test machine |
 | New version misbehaves | Regression | Roll back: run the previous MSI (ADMIN_GUIDE.md) and escalate |

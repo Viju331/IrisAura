@@ -9,6 +9,10 @@
     PATH (system)                           so scripts can call irisaura-island
     Licence notices                         LICENSE, THIRD_PARTY_NOTICES.md, licenses\
 
+  Also installed: IrisAura.Island.Identity.msix, the signed sparse identity package for notifications (ADR 0015). The
+  MSI does not register it: each user turns notifications on in the Island's Settings, which registers it for that user
+  only. Uninstall removes it for the user running the uninstall (IrisAura.Island.exe with the unregister-identity switch).
+
   Never installed here: any IrisAura Face component, service or credential provider (§12.1 "Island-only installer").
   Per-user data (%LocalAppData%\IrisAura: settings, tray, timer, logs) belongs to each user and is not touched.
   Upgrades and rollbacks (older MSI over newer) are major upgrades; a running Island is closed by Restart Manager and
@@ -34,6 +38,15 @@
     <Property Id="ARPNOREPAIR" Value="1" />
     <Property Id="ARPCOMMENTS" Value="Shows music, timers, devices and your apps' activity at the top of the screen." />
     <Property Id="ARPCONTACT" Value="IrisAura" />
+
+    <!-- Remove the notification identity package for the user who uninstalls (not on upgrades: the new version keeps
+         using it). Runs as that user (Impersonate) before the files go; a failure never blocks the uninstall. -->
+    <CustomAction Id="UnregisterIdentity" Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[INSTALLFOLDER]IrisAura.Island.exe&quot; --unregister-identity"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="UnregisterIdentity" Before="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="IrisAuraFolder" Name="IrisAura">

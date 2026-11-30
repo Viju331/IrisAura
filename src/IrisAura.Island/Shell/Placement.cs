@@ -46,6 +46,19 @@ public static class PlacementCalculator
         return new PixelRect(left, work.Top, width, height);
     }
 
+    /// <summary>
+    /// Notification drawer (ADR 0015): along the right edge of the monitor's work area, <paramref name="marginDip"/> from
+    /// its top, right and bottom, <paramref name="widthDip"/> wide (at most the work area minus the margins).
+    /// </summary>
+    public static PixelRect Drawer(MonitorDescriptor monitor, double widthDip, double marginDip)
+    {
+        var work = monitor.WorkArea;
+        var margin = (int)Math.Round(marginDip * monitor.Scale);
+        var width = Math.Min((int)Math.Round(widthDip * monitor.Scale), Math.Max(0, work.Width - (2 * margin)));
+        var height = Math.Max(0, work.Height - (2 * margin));
+        return new PixelRect(work.Right - margin - width, work.Top + margin, width, height);
+    }
+
     /// <summary>Converts a point in screen pixels to window DIPs.</summary>
     public static Point ScreenToWindowDip(PixelRect window, double scale, int screenX, int screenY) =>
         new((screenX - window.Left) / scale, (screenY - window.Top) / scale);

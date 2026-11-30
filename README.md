@@ -16,6 +16,12 @@ IrisAura is a Windows desktop product with two parts:
 
 ## Project status
 
+**Release 1.2 — notifications, notification panel, glass look — 2026-11-30.** Notifications from your apps can now
+drop from the Island (turn them on in *Settings → Notifications*; Windows asks for permission), Ctrl+Alt+Shift+N opens
+a frosted notification panel at the right edge with everything grouped by app, and the Island is a glass pill tinted
+with each app's own colour. Content stays in memory and is never logged. See
+[ADR 0015](docs/DECISIONS/0015-notifications-drawer-glass.md).
+
 **Handover (Phases 7, 9, 10) — 2026-11-29.** IrisAura Island 1.1.0 is a development-signed release candidate with a
 settings window, local crash reports, a privacy-safe support file and rollback by MSI. Face Lab gained
 presentation-attack research signals and an evaluation harness (research only). The custom Windows sign-in track was

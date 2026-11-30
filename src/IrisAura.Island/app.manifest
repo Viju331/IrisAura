@@ -17,8 +17,16 @@
     </application>
   </compatibility>
 
-  <!-- Per-monitor DPI v2 (BLUEPRINT §8.3). Package identity metadata for the sparse package
-       (§8.6.9) is added in Phase 4. -->
+  <!-- Package identity through the sparse package (BLUEPRINT §8.6.9, ADR 0015). Windows uses it only when the package
+       IrisAura.Island is registered with this exe's folder as its external location; otherwise the exe runs as a normal
+       unpackaged app. The publisher must equal packaging/IslandIdentity's Publisher and the signing certificate's
+       subject (development: CN=IrisAura Development; production: change it here and in build-identity-package.ps1). -->
+  <msix xmlns="urn:schemas-microsoft-com:msix.v1"
+        publisher="CN=IrisAura Development"
+        packageName="IrisAura.Island"
+        applicationId="IrisAura.Island" />
+
+  <!-- Per-monitor DPI v2 (BLUEPRINT §8.3). -->
   <application xmlns="urn:schemas-microsoft-com:asm.v3">
     <windowsSettings>
       <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>

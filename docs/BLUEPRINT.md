@@ -140,6 +140,8 @@ If an API, model, driver, Windows build, camera, or security behaviour is not pr
 
 The Island keeps its **black pill** (`Aura.Void`). The brand appears in the Island only as the thin animated **Aura ring** during Face events and as the accent colour when an activity has no album-art tint.
 
+> **Amended 2026-11-30 (owner decision, ADR 0015):** the pill may use **Aura Glass** instead — `Aura.Void` at 85 % opacity with an `Aura.Frost` edge and sheen (tokens `Aura.Glass`, `Aura.Glass.Edge`, `Aura.Glass.Sheen`) — tinted by the shown activity's own colour (album art, app icon; dominant-colour rule of §8.6.1). On by default; Settings → General switches back to the solid black pill. Painted, not a blur of the desktop.
+
 Put these tokens in one shared resource dictionary, `IrisAura.Theme/Themes/Brand.xaml`, as `Color` and `SolidColorBrush` resources with the token names above. `IrisAura.Island` and `IrisAura.Face.Lab` both reference `IrisAura.Theme` and merge it in `App.xaml`, so the tokens exist exactly once and the Island never depends on a Face project. No hard-coded hex values in views.
 
 ### 0.5 Typography and glyphs
@@ -997,12 +999,15 @@ Label this feature as "call detection (beta)".
   - **Development signing:** the sparse package must be signed even in development. Use a self-signed development certificate (`scripts/new-dev-cert.ps1`) trusted only on test machines, with a subject identical to the `Publisher` in the manifest. Never ship the dev certificate. Swap to the production certificate (§12.4) by changing only the `Publisher` and signing step.
 - **Getting notifications:** call `GetNotificationsAsync(NotificationKinds.Toast)`.
   - **⚠ VERIFY:** the `NotificationChanged` event in desktop (non-UWP) apps. If it is unavailable or unreliable, **poll every 1 s** and diff by `Id`.
+  - **Resolved 2026-11-30 (ADR 0015):** on build 26300 the event works for the Island with sparse identity, and a read costs ~11–14 ms CPU, so updates are event-driven with a 15 s safety poll (3 s without the event). The package is registered per user from Settings (not by the MSI), see ADR 0015.
 - **Display:** a banner (380×72) with the app icon (`AppInfo.DisplayInfo.GetLogo`), the title and the first line of text. Auto-dismiss after 4 s. Hover holds it open. Click opens the app.
 - **Settings:**
   - Allow/deny list per app.
   - "Show content" vs "Show app name only" (privacy).
   - Respect quiet hours.
 - Windows still shows its own toast. Tell users they can turn off banners per app in Windows Settings if they want only the Island.
+- **Added 2026-11-30 (ADR 0015):** "Keep showing them while Windows Do not disturb is on", so Do not disturb can hide Windows' pop-ups while the Island shows them.
+- **Notification drawer (ADR 0015):** a panel at the right edge of the Island's display listing every notification in the notification centre, grouped by app and tinted with each app's icon colour; open app, dismiss, clear app, clear all. Ctrl+Alt+Shift+N, the menus, Settings or `--notifications`. Windows 11 acrylic backdrop; solid elsewhere. Content in memory only.
 
 #### 8.6.10 Timers and stopwatch
 

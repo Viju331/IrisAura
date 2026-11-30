@@ -731,3 +731,49 @@ verified offline.
 | Admin guide, recovery guide, SDK docs, support runbook | ✅ |
 | Incident response contact | ⏳ owner to name one (GitHub private reporting in place) |
 | Licensing verified offline, never blocking sign-in | ⏳ not built: owner decision on the commercial model (HANDOVER.md) |
+
+---
+
+## Release 1.2 — notifications, notification drawer, glass look — 2026-11-30
+
+Owner request: every app's notifications on the Island, a drawer at the right with all notifications, and the
+Island taking each app's icon colour like glass. Owner decisions: trust the development certificate on DEV-01 for the
+sparse package; glass drawer + painted glass pill; one 1.2.0 installer afterwards. ADR 0015.
+
+- **Identity:** `packaging/IslandIdentity/AppxManifest.xml`, `scripts/build-identity-package.ps1` (makeappx + signtool,
+  logos generated from the brand PNG), `msix` element in `app.manifest`. Registered per user from
+  *Settings → Notifications → Turn on* (`IdentityPackage`, no admin), then the Island restarts and asks Windows for
+  access. Development certificate imported into LocalMachine\TrustedPeople on DEV-01 (one UAC prompt, owner approved).
+- **Provider:** `NotificationProvider` + `UserNotificationSource`: event-driven (Windows' `NotificationChanged` works
+  for the Island) with a 15 s safety poll; each notification parsed once; only new notifications pop up; blocked
+  apps, hide content, Do not disturb option; banners end when dismissed elsewhere.
+- **Banner:** `NotificationActivityView` + `Banner.NotificationActivityView` (icon glowing in its colour, app name,
+  title, first line).
+- **Drawer:** `NotificationDrawer` (acrylic system backdrop on Windows 11 22621+, solid elsewhere; grouped by app,
+  open / dismiss / clear app / clear all; Ctrl+Alt+Shift+N, menus, Settings, `--notifications`).
+- **Glass:** `Aura.Glass*` tokens, translucent pill with edge and sheen, tinted by `IAccentSource` (media album art,
+  notification app icon) through `ImageTint`; *Settings → General → Glass look* (default on).
+- **Settings:** Notifications section (status, Turn on / Allow access / Open panel / Turn off, show, hide content,
+  keep during Do not disturb, apps list, link to Windows notification settings).
+- **Installer:** the identity package ships in the MSI; uninstall removes it for the uninstalling user (impersonated
+  custom action, not on upgrades).
+- **Diagnostics:** `--notification-probe` (counts and timings only), `--notifications-snapshot` (sample data),
+  `--register-identity`, `--unregister-identity`.
+
+### Evidence (docs/evidence/release-1.2/)
+
+| Check | Result |
+|---|---|
+| Build + tests (`scripts/build.ps1`) | ✅ 401 tests (Island 365 incl. 25 new, Face 36), 0 warnings; model checks pass |
+| Identity registered per user, no admin | ✅ `Get-AppxPackage IrisAura.Island` 1.2.0.0, SignatureKind Developer |
+| Process has identity; access | ✅ `hasIdentity: true`, `access: Allowed` (notification-probe-2026-11-30.json) |
+| `NotificationChanged` in a desktop app (§8.6.9 ⚠ VERIFY) | ✅ works on build 26300: 1 event for 1 test toast |
+| Read cost | warm read 38–50 ms wall, 11–14 ms CPU (Debug) → event-driven + 15 s poll instead of 1 s |
+| Live banner from a test toast | ✅ live-banner-test-toast.png (app name, title, text, glass edge) |
+| Nothing logged | ✅ 0 matches of the test toast's text in the Island log |
+| Drawer + banner rendering | ✅ notifications-sample.png (sample data); settings-notifications-sample.png |
+| Island self-test with glass on | 59 passed, 13 failed = the known performance budgets at 17–37 % machine load (startup 4.2 s, 1–3 dropped frames per transition, 120.8 MB working set); every functional check passes |
+| Drawer by hand with real apps, installed-MSI *Turn on*, Windows 10 | ⏳ owner (KI-068) |
+
+Known issues: KI-026 closed; new KI-067 (production publisher), KI-068 (hand checks), KI-069 (per-user cleanup on
+uninstall), KI-070 (Windows pop-ups cannot be hidden: Do not disturb route), KI-071 (painted glass, no blur on the pill).

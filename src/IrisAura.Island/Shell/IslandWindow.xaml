@@ -49,6 +49,16 @@
       <Grid.Clip>
         <RectangleGeometry x:Name="PillClip" />
       </Grid.Clip>
+      <!-- Glass (ADR 0015): the shown activity's colour glows in from the leading edge, under a light sheen. -->
+      <Border x:Name="GlassTint" IsHitTestVisible="False" Opacity="0">
+        <Border.Background>
+          <RadialGradientBrush Center="0.1,0.15" GradientOrigin="0.1,0.15" RadiusX="0.75" RadiusY="1.8">
+            <GradientStop x:Name="GlassTintCore" Offset="0" Color="Transparent" />
+            <GradientStop x:Name="GlassTintEdge" Offset="1" Color="Transparent" />
+          </RadialGradientBrush>
+        </Border.Background>
+      </Border>
+      <Border x:Name="GlassSheen" IsHitTestVisible="False" Background="{StaticResource Aura.Glass.Sheen}" />
       <ContentPresenter x:Name="ContentA" HorizontalAlignment="Center" VerticalAlignment="Top" />
       <ContentPresenter x:Name="ContentB" HorizontalAlignment="Center" VerticalAlignment="Top" />
     </Grid>
