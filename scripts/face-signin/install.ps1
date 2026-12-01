@@ -31,24 +31,68 @@ $taskName = 'IrisAura Face Sign-in'
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) { throw 'Run this from an administrator PowerShell (right-click Terminal -> Run as administrator).' }
 
-function Confirm([string] $question) {
+function Stop-Install([string] $message) {
+    Write-Host ""
+    Write-Host $message -ForegroundColor Yellow
+    Write-Host 'Nothing was installed or registered. Run this script again when you are ready.'
+    exit 1
+}
+
+function Confirm([string] $question, [string] $help = 'Stopped at your answer.') {
     $answer = Read-Host "$question [y/N]"
-    if ($answer -notmatch '^(y|yes)$') { throw "Stopped: '$question' was not confirmed. Nothing was registered." }
+    if ($answer -notmatch '^(y|yes)$') { Stop-Install $help }
+}
+
+# Plain text of a SecureString, for comparing the two password entries only (cleared at once).
+function Test-SamePassword([Security.SecureString] $a, [Security.SecureString] $b) {
+    $pa = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($a)
+    $pb = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($b)
+    try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pa) -ceq [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pb) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pa); [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pb) }
 }
 
 Write-Host "`n== 1. Recovery kit (docs/FACE_SIGNIN.md) ==" -ForegroundColor Cyan
 if (-not $SkipRecoveryKit) {
+    # A second administrator is the way back in if the sign-in screen ever misbehaves.
+    $adminsSid = 'S-1-5-32-544'
     $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-    $admins = Get-LocalGroupMember -Group Administrators | Where-Object { $_.ObjectClass -eq 'User' -and $_.Name -ne $me }
-    $enabledOthers = $admins | Where-Object { $_.PrincipalSource -ne 'Local' -or (Get-LocalUser -SID $_.SID -ErrorAction SilentlyContinue).Enabled }
-    Write-Host ("  Other administrator accounts: {0}" -f (($enabledOthers | ForEach-Object Name) -join ', '))
-    Confirm 'Do you have a SECOND administrator account whose password you know (not this one)?'
+    $admins = Get-LocalGroupMember -SID $adminsSid | Where-Object { $_.ObjectClass -eq 'User' -and $_.Name -ne $me }
+    $enabledOthers = @($admins | Where-Object { $_.PrincipalSource -ne 'Local' -or (Get-LocalUser -SID $_.SID -ErrorAction SilentlyContinue).Enabled })
+    if ($enabledOthers.Count -gt 0) {
+        Write-Host ("  Other administrator accounts: {0}" -f (($enabledOthers | ForEach-Object Name) -join ', '))
+        Confirm 'Do you know the password of one of these administrator accounts?' `
+            'Make sure you know the password of a second administrator account (or create a new one), then run this script again.'
+    }
+    else {
+        Write-Host '  No second administrator account was found on this PC.'
+        Write-Host '  It is your way back in if the sign-in screen ever has a problem. This script can create a local one now.'
+        $create = Read-Host '  Create a second administrator account now? [y/N]'
+        if ($create -notmatch '^(y|yes)$') {
+            Stop-Install ('Create a second administrator first: Settings -> Accounts -> Other users -> Add account -> ' +
+                "'I don't have this person's sign-in information' -> 'Add a user without a Microsoft account'; then click the " +
+                "account -> Change account type -> Administrator. Or run this script again and answer y to create one.")
+        }
+
+        $name = (Read-Host '  Account name (letters and digits, e.g. IrisAuraRescue)').Trim()
+        if ($name -notmatch '^[A-Za-z0-9_.-]{1,20}$') { Stop-Install 'That account name is not valid (letters, digits, _ . - only, up to 20 characters).' }
+        if (Get-LocalUser -Name $name -ErrorAction SilentlyContinue) { Stop-Install "An account named '$name' already exists. Choose another name." }
+        $password = Read-Host '  Password for it' -AsSecureString
+        $again = Read-Host '  Same password again' -AsSecureString
+        if ($password.Length -lt 6) { Stop-Install 'Use a password of at least 6 characters.' }
+        if (-not (Test-SamePassword $password $again)) { Stop-Install 'The two passwords were not the same.' }
+        New-LocalUser -Name $name -Password $password -FullName 'Recovery administrator' -Description 'Second administrator (IrisAura face sign-in recovery kit)' -PasswordNeverExpires | Out-Null
+        Add-LocalGroupMember -SID $adminsSid -Member $name
+        Write-Host "  Created administrator account '$name'. Write its name and password down and keep them safe." -ForegroundColor Green
+        Write-Host "  On the sign-in screen it appears under 'Other user' / its own tile."
+    }
+
     $volume = Get-BitLockerVolume -MountPoint 'C:' -ErrorAction SilentlyContinue
     if ($volume -and $volume.ProtectionStatus -eq 'On') {
         $ids = ($volume.KeyProtector | Where-Object KeyProtectorType -eq 'RecoveryPassword').KeyProtectorId -join ', '
         Write-Host "  C: is encrypted (BitLocker / device encryption). Recovery key ID(s): $ids"
         Write-Host '  Find the key at https://account.microsoft.com/devices/recoverykey and keep it on another device or on paper.'
-        Confirm 'Have you saved the BitLocker recovery key OUTSIDE this PC?'
+        Confirm 'Have you saved the BitLocker recovery key OUTSIDE this PC?' `
+            'Save the recovery key first (https://account.microsoft.com/devices/recoverykey, on your phone or on paper), then run this script again.'
     }
     else {
         Write-Host '  C: is not BitLocker-protected (no recovery key needed for Windows Recovery).'
@@ -60,10 +104,11 @@ if (-not $SkipRecoveryKit) {
     }
     catch {
         Write-Host "  Restore point not created ($($_.Exception.Message.Trim())). System Protection may be off." -ForegroundColor Yellow
-        Confirm 'Continue without a new restore point?'
+        Confirm 'Continue without a new restore point?' 'Turn on System Protection for C: (search "Create a restore point"), then run this script again.'
     }
 
-    Confirm 'Have you read the emergency steps in docs/FACE_SIGNIN.md (Windows Recovery -> Command Prompt)?'
+    Confirm 'Have you read the emergency steps in docs/FACE_SIGNIN.md (Windows Recovery -> Command Prompt)?' `
+        'Read the Emergency section of D:\IrisAura\docs\FACE_SIGNIN.md, then run this script again.'
 }
 
 Write-Host "`n== 2. Build and check ==" -ForegroundColor Cyan
