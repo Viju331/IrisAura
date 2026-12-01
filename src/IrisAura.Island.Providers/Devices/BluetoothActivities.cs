@@ -153,6 +153,25 @@ public static class BluetoothActivities
             View: new BluetoothDeviceInfo(name, category, battery, connection));
     }
 
+    /// <summary>Status activity id of a connected device (side island icon).</summary>
+    public static string StatusId(string deviceKey) => $"bt:{deviceKey}";
+
+    /// <summary>
+    /// Side-island status icon of a connected device (owner request 2026-12-01): its kind's glyph and a battery ring
+    /// when Windows reports the level. AirPods and other earbuds use IrisAura's own earbuds glyph (no third-party
+    /// product artwork, CLAUDE.md).
+    /// </summary>
+    public static ActivitySpec Status(string deviceKey, string? name, DeviceCategory category, int? batteryPercent)
+    {
+        name = string.IsNullOrWhiteSpace(name) ? "Bluetooth device" : name.Trim();
+        var battery = batteryPercent is { } b ? Math.Clamp(b, 0, 100) : (int?)null;
+        return new ActivitySpec(
+            StatusId(deviceKey),
+            ActivityKind.Status,
+            new CompactContent(LeadingGlyph: GlyphFor(category), LeadingText: name, TrailingProgress: battery / 100.0),
+            AccessibleText: battery is { } a ? $"{name} connected, battery {a} percent" : $"{name} connected");
+    }
+
     public static string ConnectionText(DeviceConnection connection) => connection switch
     {
         DeviceConnection.Wired => "Wired",

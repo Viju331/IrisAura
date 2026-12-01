@@ -27,7 +27,7 @@ public sealed class NotificationProvider : IActivityProvider
     private Timer? _timer;
     private IReadOnlyList<NotificationItem> _current = [];
     private NotificationPrefs _prefs;
-    private int _polling;
+    private readonly SemaphoreSlim _pollGate = new(1, 1);
     private bool _seeded;
 
     public NotificationProvider(Func<INotificationSource> sourceFactory, NotificationPrefs? prefs = null)
@@ -118,7 +118,7 @@ public sealed class NotificationProvider : IActivityProvider
             _known.Clear();
             _current = [];
             _seeded = false;
-            _timer = new Timer(_ => _ = PollAsync(), null, TimeSpan.Zero, interval);
+            _timer = new Timer(_ => _ = PollAsync(fromTimer: true), null, TimeSpan.Zero, interval);
         }
 
         Log.Information("Notification provider started (change events {Events}, poll every {Seconds} s)", source.HasChangeEvents, interval.TotalSeconds);
@@ -215,12 +215,16 @@ public sealed class NotificationProvider : IActivityProvider
             View: new NotificationVisual(item, hideContent));
     }
 
-    /// <summary>One poll: diff the notification centre against what is known, banner the new ones (test hook).</summary>
-    internal async Task PollAsync()
+    /// <summary>
+    /// One poll: diff the notification centre against what is known, banner the new ones (test hook). Polls run one at a
+    /// time; a change event or an explicit call waits for a running poll instead of being dropped, so no change is
+    /// missed; only the safety timer skips when a poll is already running.
+    /// </summary>
+    internal async Task PollAsync(bool fromTimer = false)
     {
-        if (Interlocked.Exchange(ref _polling, 1) == 1)
+        if (fromTimer ? !await _pollGate.WaitAsync(0).ConfigureAwait(false) : !await _pollGate.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false))
         {
-            return; // one poll at a time
+            return;
         }
 
         try
@@ -292,7 +296,7 @@ public sealed class NotificationProvider : IActivityProvider
         }
         finally
         {
-            Volatile.Write(ref _polling, 0);
+            _pollGate.Release();
         }
     }
 }

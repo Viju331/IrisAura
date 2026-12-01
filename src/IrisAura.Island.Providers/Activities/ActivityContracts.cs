@@ -20,6 +20,13 @@ public enum ActivityKind
     Notification,
     PrivacyIndicator,
     Custom,
+
+    /// <summary>
+    /// A connection status shown only as an icon in the side island, never in the pill (owner request 2026-12-01):
+    /// Wi-Fi / Ethernet, mobile hotspot, connected Bluetooth devices. <see cref="CompactContent.TrailingProgress"/> draws
+    /// a ring (battery), a short <see cref="CompactContent.TrailingText"/> a badge (hotspot clients).
+    /// </summary>
+    Status,
 }
 
 /// <summary>Colour role of an activity's icon, from the brand tokens only (BLUEPRINT §0.4).</summary>

@@ -84,7 +84,7 @@ public static class IslandLayout
     public const double SidePadding = 10;
 
     /// <summary>At most this many icons; more show as the first ones plus "+N".</summary>
-    public const int SideMaxIcons = 4;
+    public const int SideMaxIcons = 5;
     public const double BubbleSize = 36;
     public const double GenericExpandedMin = 120;
     public const double GenericExpandedMax = 200;

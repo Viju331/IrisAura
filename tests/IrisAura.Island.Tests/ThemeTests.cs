@@ -82,6 +82,9 @@ public sealed class ThemeTests
     [InlineData("Aura.Glyph.Speaker")]
     [InlineData("Aura.Glyph.Gamepad")]
     [InlineData("Aura.Glyph.Watch")]
+    [InlineData("Aura.Glyph.Wifi")]
+    [InlineData("Aura.Glyph.Ethernet")]
+    [InlineData("Aura.Glyph.Hotspot")]
     [InlineData("Aura.Glyph.Close")]
     public void Glyph_fits_the_24_unit_design_grid(string key)
     {

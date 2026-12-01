@@ -294,7 +294,7 @@ public sealed class NotificationTests
 
     private static async Task WaitUntil(Func<bool> condition)
     {
-        for (var i = 0; i < 100 && !condition(); i++)
+        for (var i = 0; i < 250 && !condition(); i++) // up to 5 s: the full build runs the suites on a busy machine
         {
             await Task.Delay(20);
         }

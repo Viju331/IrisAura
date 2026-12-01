@@ -11,6 +11,9 @@ namespace IrisAura.Island.Providers.Devices;
 /// connects shows "&lt;name&gt; connected" for 3 s with a glyph for its class (headphones, mouse, keyboard, phone)
 /// and, when Windows exposes it, the battery level. Devices with both classic and LE endpoints are announced once.
 /// Device names are shown but never logged. No Bluetooth adapter → unavailable.
+/// Since 2026-12-01 (owner request) every connected device — also those connected before the Island started — keeps a
+/// status icon in the side island (its kind's glyph with a battery ring when Windows reports the level, refreshed every
+/// minute) until it disconnects.
 /// </summary>
 public sealed class BluetoothProvider : IActivityProvider
 {
@@ -21,9 +24,16 @@ public sealed class BluetoothProvider : IActivityProvider
 
     private readonly object _gate = new();
     private readonly ConnectionDeduplicator _dedupe = new(TimeSpan.FromSeconds(10));
+    private static readonly TimeSpan BatteryRefresh = TimeSpan.FromMinutes(1);
+
     private readonly List<Watch> _watches = [];
+    private readonly Dictionary<string, string> _endpoints = new(StringComparer.OrdinalIgnoreCase); // endpoint id → device key
+    private readonly Dictionary<string, ConnectedDevice> _connected = new(StringComparer.OrdinalIgnoreCase);
     private IActivitySink? _sink;
+    private Timer? _batteryTimer;
     private int _generation;
+
+    private sealed record ConnectedDevice(string Name, DeviceCategory Category, int? Battery, Guid? Container);
 
     public string Id => ProviderId;
 
@@ -36,6 +46,9 @@ public sealed class BluetoothProvider : IActivityProvider
         {
             _sink = sink;
             generation = ++_generation;
+            _endpoints.Clear();
+            _connected.Clear();
+            _batteryTimer = new Timer(_ => _ = RefreshBatteriesAsync(generation), null, BatteryRefresh, BatteryRefresh);
         }
 
         _ = StartAsync(sink, generation);
@@ -50,6 +63,10 @@ public sealed class BluetoothProvider : IActivityProvider
             _generation++;
             watches = [.. _watches];
             _watches.Clear();
+            _batteryTimer?.Dispose();
+            _batteryTimer = null;
+            _endpoints.Clear();
+            _connected.Clear();
         }
 
         foreach (var watch in watches)
@@ -97,6 +114,128 @@ public sealed class BluetoothProvider : IActivityProvider
 
     private static DeviceWatcher DeviceWatcherFor(string selector) =>
         DeviceInformation.CreateWatcher(selector, RequestedProperties, DeviceInformationKind.AssociationEndpoint);
+
+    /// <summary>A device endpoint is connected: keep its status icon; announce it if it connected after the start.</summary>
+    private async Task ConnectedAsync(DeviceInformation info, bool isLowEnergy, int generation, bool announce)
+    {
+        IActivitySink? sink;
+        var containerId = info.Properties.TryGetValue("System.Devices.Aep.ContainerId", out var c) && c is Guid g ? g : (Guid?)null;
+        var key = containerId?.ToString() ?? info.Id;
+        bool known;
+        lock (_gate)
+        {
+            if (generation != _generation || _sink is null)
+            {
+                return;
+            }
+
+            sink = _sink;
+            _endpoints[info.Id] = key;
+            known = _connected.ContainsKey(key);
+        }
+
+        try
+        {
+            if (!known)
+            {
+                var kind = BluetoothActivities.Refine(await CategoryAsync(info.Id, isLowEnergy), info.Name);
+                var battery = containerId is { } container ? await BatteryAsync(container) : null;
+                lock (_gate)
+                {
+                    if (generation != _generation || _connected.ContainsKey(key))
+                    {
+                        known = true;
+                    }
+                    else
+                    {
+                        _connected[key] = new ConnectedDevice(info.Name, kind, battery, containerId);
+                    }
+                }
+
+                if (!known)
+                {
+                    sink.Start(BluetoothActivities.Status(key, info.Name, kind, battery));
+                }
+            }
+
+            if (announce)
+            {
+                await AnnounceAsync(info, isLowEnergy, generation);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Information("Bluetooth: device details unavailable ({Error})", ex.GetType().Name);
+        }
+    }
+
+    /// <summary>A device endpoint disconnected: drop the icon once none of the device's endpoints is connected.</summary>
+    private void Disconnected(string endpointId, int generation)
+    {
+        IActivitySink? sink;
+        string? key;
+        lock (_gate)
+        {
+            if (generation != _generation || !_endpoints.Remove(endpointId, out key))
+            {
+                return;
+            }
+
+            if (_endpoints.ContainsValue(key))
+            {
+                return; // the device's other endpoint (classic / LE) is still connected
+            }
+
+            _connected.Remove(key);
+            sink = _sink;
+        }
+
+        sink?.End(BluetoothActivities.StatusId(key));
+    }
+
+    private async Task RefreshBatteriesAsync(int generation)
+    {
+        List<(string Key, ConnectedDevice Device)> devices;
+        IActivitySink? sink;
+        lock (_gate)
+        {
+            if (generation != _generation || _sink is null)
+            {
+                return;
+            }
+
+            sink = _sink;
+            devices = [.. _connected.Where(kv => kv.Value.Container is not null).Select(kv => (kv.Key, kv.Value))];
+        }
+
+        foreach (var (key, device) in devices)
+        {
+            try
+            {
+                var battery = await BatteryAsync(device.Container!.Value);
+                if (battery == device.Battery)
+                {
+                    continue;
+                }
+
+                lock (_gate)
+                {
+                    if (generation != _generation || !_connected.ContainsKey(key))
+                    {
+                        continue;
+                    }
+
+                    _connected[key] = device with { Battery = battery };
+                }
+
+                sink.Start(BluetoothActivities.Status(key, device.Name, device.Category, battery));
+            }
+            catch (Exception ex)
+            {
+                Log.Information("Bluetooth: battery level unavailable ({Error})", ex.GetType().Name);
+            }
+        }
+    }
 
     private async Task AnnounceAsync(DeviceInformation info, bool isLowEnergy, int generation)
     {
@@ -219,13 +358,8 @@ public sealed class BluetoothProvider : IActivityProvider
             }
         }
 
-        private void OnAdded(DeviceWatcher sender, DeviceInformation info)
-        {
-            if (_enumerated)
-            {
-                _ = _owner.AnnounceAsync(info, _isLowEnergy, _generation);
-            }
-        }
+        private void OnAdded(DeviceWatcher sender, DeviceInformation info) =>
+            _ = _owner.ConnectedAsync(info, _isLowEnergy, _generation, announce: _enumerated);
 
         private void OnUpdated(DeviceWatcher sender, DeviceInformationUpdate update)
         {
@@ -233,11 +367,8 @@ public sealed class BluetoothProvider : IActivityProvider
             // Handler required so the watcher raises Added for later connections.
         }
 
-        private void OnRemoved(DeviceWatcher sender, DeviceInformationUpdate update)
-        {
-            // Disconnects are not announced (BLUEPRINT §8.6.6 shows connections only). A handler is still attached:
-            // DeviceWatcher expects Added, Updated and Removed handlers.
-        }
+        private void OnRemoved(DeviceWatcher sender, DeviceInformationUpdate update) =>
+            _owner.Disconnected(update.Id, _generation); // no banner (§8.6.6 shows connections only); the icon goes
 
         private void OnEnumerationCompleted(DeviceWatcher sender, object args) => _enumerated = true;
     }

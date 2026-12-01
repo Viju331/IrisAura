@@ -18,6 +18,8 @@ its own legal review.
 |---|---|---|---|
 | Media title/artist/artwork | Windows media sessions | In memory; artwork cache in memory | Not persisted |
 | Notification title/text, app name and icon | Windows notification listener, **only after the user turns notifications on** (Settings) and Windows' consent prompt | **In memory only** while the notification is in Windows' notification centre; shown in banners and the drawer | Never logged, never written to disk or settings, never sent. *Hide content* shows only the app name. Dismissing in the drawer removes it from Windows' notification centre too (ADR 0015) |
+| Network type and hotspot | Windows network APIs (connection type, internet yes/no, signal bars; hotspot on/off and number of connected devices) | Not stored | Shown as side-island icons only. No network names (SSID), addresses or hotspot client names are read (ADR 0017) |
+| Connected Bluetooth / wired audio devices | Windows device and audio APIs (device name, kind, battery level) | In memory while connected | Icons in the side island and a "connected" banner; names never logged |
 | Mic/camera in-use app names | Windows consent store (read-only) and CoreAudio capture sessions (process names) | In memory | Shown as dots and in the menu; never logged. Best-effort (KI-028) |
 | Bluetooth device names and battery | Windows device APIs | In memory, only while the 3 s banner shows | Names are the user's own device names; never logged |
 | Download file names and sizes | File-system events in the Downloads folder (names and sizes only; file contents never read) | In memory while the download shows | Never logged |

@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Media;
 using FluentAssertions;
 using IrisAura.Island.Engine;
+using IrisAura.Island.Providers.Devices;
+using IrisAura.Island.Providers.Network;
 using IrisAura.Island.Shell;
 using IrisAura.Island.Views;
 using IrisAura.Island.Views.Panel;
@@ -62,7 +64,7 @@ public sealed class SideIslandTests
         var (shown, more) = SideIconBuilder.Fit(icons);
 
         shown.Should().HaveCount(IslandLayout.SideMaxIcons - 1);
-        more.Should().Be(3);
+        more.Should().Be(6 - (IslandLayout.SideMaxIcons - 1));
     }
 
     [Fact]
@@ -114,6 +116,67 @@ public sealed class SideIslandTests
         panel.ShowCalendar = true;
         panel.Geometry.Should().Be(IslandLayout.Dashboard);
     });
+
+    [Fact]
+    public void Status_icons_never_take_the_pill_and_come_after_privacy_before_activities()
+    {
+        _manager.Start("network", NetworkRules.NetworkStatus(new NetworkState(NetworkKind.WiFi, true, 4, false, 0))!);
+        _manager.Start("bluetooth", BluetoothActivities.Status("buds", "My Buds", DeviceCategory.Earbuds, 15));
+        _manager.Start("timers", Specs.Persistent("timer", ActivityKind.Timer));
+        _manager.Start("privacy", Indicator("mic", SideIconBuilder.MicGlyph));
+
+        var layout = Arrange();
+        layout.Main!.Id.Should().Be("timer", "status icons are not activities for the pill");
+        var icons = SideIconBuilder.Build(layout);
+
+        icons.Select(i => i.Glyph).Should().Equal(SideIconBuilder.MicGlyph, "Aura.Glyph.Wifi", "Aura.Glyph.Earbuds", "Aura.Glyph.Timer");
+        icons[2].Level.Should().BeApproximately(0.15, 1e-9);
+        icons[2].Brush.Should().Be("Aura.Error", "low battery");
+        icons[2].Name.Should().Be("My Buds connected, battery 15 percent");
+    }
+
+    [Theory]
+    [InlineData(true, false, 71u, NetworkKind.WiFi)]
+    [InlineData(false, false, 71u, NetworkKind.WiFi)]
+    [InlineData(false, false, 6u, NetworkKind.Ethernet)]
+    [InlineData(false, true, 243u, NetworkKind.Cellular)]
+    public void Connection_kind_comes_from_the_profile(bool wlan, bool wwan, uint iana, NetworkKind expected) =>
+        NetworkRules.KindFor(wlan, wwan, iana).Should().Be(expected);
+
+    [Fact]
+    public void Network_icon_shows_kind_and_warns_without_internet()
+    {
+        NetworkRules.NetworkStatus(new NetworkState(NetworkKind.None, false, null, false, 0)).Should().BeNull();
+        var ethernet = NetworkRules.NetworkStatus(new NetworkState(NetworkKind.Ethernet, true, null, false, 0))!;
+        ethernet.Kind.Should().Be(ActivityKind.Status);
+        ethernet.Compact.LeadingGlyph.Should().Be("Aura.Glyph.Ethernet");
+        ethernet.AccessibleText.Should().Be("Ethernet connected");
+        var offline = NetworkRules.NetworkStatus(new NetworkState(NetworkKind.WiFi, false, 2, false, 0))!;
+        offline.Compact.Tone.Should().Be(ActivityTone.Alert);
+        offline.AccessibleText.Should().Be("Wi-Fi connected, no internet, signal 2 of 5");
+    }
+
+    [Fact]
+    public void Hotspot_icon_shows_the_number_of_connected_devices()
+    {
+        NetworkRules.HotspotStatus(new NetworkState(NetworkKind.Ethernet, true, null, false, 0)).Should().BeNull();
+        var on = NetworkRules.HotspotStatus(new NetworkState(NetworkKind.Ethernet, true, null, true, 3))!;
+        on.Compact.TrailingText.Should().Be("3");
+        on.AccessibleText.Should().Be("Mobile hotspot on, 3 devices connected");
+
+        _manager.Start("network", on);
+        SideIconBuilder.Build(Arrange()).Single().Badge.Should().Be("3");
+    }
+
+    [Fact]
+    public void Bluetooth_status_without_battery_has_no_ring()
+    {
+        var spec = BluetoothActivities.Status("mouse", "Desk mouse", DeviceCategory.Mouse, null);
+
+        spec.Id.Should().Be("bt:mouse");
+        spec.Compact.TrailingProgress.Should().BeNull();
+        spec.AccessibleText.Should().Be("Desk mouse connected");
+    }
 
     [Fact]
     public void Settings_defaults_match_the_owner_request()

@@ -5,7 +5,14 @@ namespace IrisAura.Island.Engine;
 /// screen readers. <see cref="PulseForever"/> icons (camera, microphone in use) pulse for as long as they show; the
 /// others pulse a few times when they appear.
 /// </summary>
-public sealed record SideIcon(string Key, string Glyph, string Brush, string Name, bool PulseForever);
+/// <param name="Key">Stable key (activity id or "privacy:camera").</param>
+/// <param name="Glyph">Glyph resource key.</param>
+/// <param name="Brush">Brand brush resource key.</param>
+/// <param name="Name">Screen-reader text.</param>
+/// <param name="PulseForever">Pulse for as long as it shows (camera, microphone).</param>
+/// <param name="Level">0–1 ring around the icon (battery), or <see langword="null"/>.</param>
+/// <param name="Badge">Short count shown as a badge (hotspot clients), or <see langword="null"/>.</param>
+public sealed record SideIcon(string Key, string Glyph, string Brush, string Name, bool PulseForever, double? Level = null, string? Badge = null);
 
 /// <summary>
 /// Builds the side island's icons from the arranged layout (pure; unit-tested): camera in use first (Aura.Cyan), then
@@ -30,6 +37,25 @@ public static class SideIconBuilder
         if (mic)
         {
             icons.Add(new SideIcon("privacy:mic", MicGlyph, "Aura.Violet", "Microphone in use", PulseForever: true));
+        }
+
+        // Connection status: network first, then the hotspot, then devices in the order they connected.
+        foreach (var status in layout.Statuses.OrderBy(s => s.Id switch { "network" => 0, "hotspot" => 1, _ => 2 }))
+        {
+            var level = status.Compact.TrailingProgress is { } p ? Math.Clamp(p, 0, 1) : (double?)null;
+            var badge = status.Compact.TrailingText is { Length: > 0 and <= 3 } t ? t : null;
+            icons.Add(new SideIcon(
+                status.Id,
+                GlyphFor(status),
+                status.Compact.Tone switch
+                {
+                    Activities.ActivityTone.Alert => "Aura.Error",
+                    _ => level is < 0.2 ? "Aura.Error" : "Aura.Frost",
+                },
+                status.AccessibleText ?? status.Compact.LeadingText ?? "Status",
+                PulseForever: false,
+                level,
+                badge));
         }
 
         foreach (var activity in layout.PersistentInOrder)

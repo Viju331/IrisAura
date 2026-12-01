@@ -17,8 +17,10 @@ public sealed class SideIconView : ObservableObject
 {
     private SidePulse _pulse;
 
-    public SideIconView(string key, string? glyph, Brush brush, string name, SidePulse pulse, string? moreText = null)
+    public SideIconView(string key, string? glyph, Brush brush, string name, SidePulse pulse, string? moreText = null, double? level = null, string? badge = null)
     {
+        Level = level;
+        Badge = badge;
         Key = key;
         Glyph = glyph;
         Brush = brush;
@@ -38,6 +40,34 @@ public sealed class SideIconView : ObservableObject
     public string? MoreText { get; }
 
     public bool IsMore => MoreText is not null;
+
+    /// <summary>Battery ring 0–1, or <see langword="null"/>.</summary>
+    public double? Level { get; private set; }
+
+    public bool HasLevel => Level is not null;
+
+    /// <summary>Count badge (hotspot clients), or <see langword="null"/>.</summary>
+    public string? Badge { get; private set; }
+
+    public bool HasBadge => !string.IsNullOrEmpty(Badge);
+
+    /// <summary>Updates ring and badge in place (no new view, so no animation restarts).</summary>
+    public void SetDetails(double? level, string? badge)
+    {
+        if (Level != level)
+        {
+            Level = level;
+            OnPropertyChanged(nameof(Level));
+            OnPropertyChanged(nameof(HasLevel));
+        }
+
+        if (Badge != badge)
+        {
+            Badge = badge;
+            OnPropertyChanged(nameof(Badge));
+            OnPropertyChanged(nameof(HasBadge));
+        }
+    }
 
     /// <summary>Spacing before every slot but the first.</summary>
     public Thickness Margin { get; set; }
@@ -62,6 +92,7 @@ public sealed class SideIconView : ObservableObject
             var existing = current.FirstOrDefault(v => v.Key == icon.Key && v.Glyph == icon.Glyph);
             if (existing is not null)
             {
+                existing.SetDetails(icon.Level, icon.Badge);
                 if (reducedMotion || icon.PulseForever)
                 {
                     existing.Pulse = pulse;
@@ -71,7 +102,7 @@ public sealed class SideIconView : ObservableObject
             }
             else
             {
-                result.Add(new SideIconView(icon.Key, icon.Glyph, brushFor(icon.Brush), icon.Name, pulse));
+                result.Add(new SideIconView(icon.Key, icon.Glyph, brushFor(icon.Brush), icon.Name, pulse, null, icon.Level, icon.Badge));
             }
         }
 

@@ -32,6 +32,7 @@ public sealed record ArbiterInput(
 /// <param name="PrivacyIndicators">Mic/camera indicators (drawn as dots, never in the pill).</param>
 /// <param name="NextChangeAt">When the layout may change by time alone (expiry, paused-media grace).</param>
 /// <param name="HiddenAppInFront">Persistent activities hidden because their own app is in front.</param>
+/// <param name="StatusIndicators">Connection status icons (Wi-Fi, hotspot, Bluetooth devices): side island only.</param>
 public sealed record ActivityLayout(
     IslandActivity? Transient,
     IslandActivity? Main,
@@ -41,9 +42,12 @@ public sealed record ActivityLayout(
     IReadOnlyList<IslandActivity> Suppressed,
     IReadOnlyList<IslandActivity> PrivacyIndicators,
     DateTimeOffset? NextChangeAt,
-    IReadOnlyList<IslandActivity>? HiddenAppInFront = null)
+    IReadOnlyList<IslandActivity>? HiddenAppInFront = null,
+    IReadOnlyList<IslandActivity>? StatusIndicators = null)
 {
-    public static ActivityLayout Empty { get; } = new(null, null, null, [], [], [], [], null, []);
+    public static ActivityLayout Empty { get; } = new(null, null, null, [], [], [], [], null, [], []);
+
+    public IReadOnlyList<IslandActivity> Statuses => StatusIndicators ?? [];
 
     public IReadOnlyList<IslandActivity> HiddenBecauseAppInFront => HiddenAppInFront ?? [];
 
@@ -71,6 +75,7 @@ public static class PriorityArbiter
         var transients = new List<IslandActivity>();
         var suppressed = new List<IslandActivity>();
         var privacy = new List<IslandActivity>();
+        var statuses = new List<IslandActivity>();
         var active = new List<IslandActivity>();
         var demoted = new List<IslandActivity>();
         var hiddenInFront = new List<IslandActivity>();
@@ -86,6 +91,10 @@ public static class PriorityArbiter
             if (a.Kind == ActivityKind.PrivacyIndicator)
             {
                 privacy.Add(a);
+            }
+            else if (a.Kind == ActivityKind.Status)
+            {
+                statuses.Add(a);
             }
             else if (!a.IsTransient && input.Foreground is { } front && front.Matches(a.SourceAppId))
             {
@@ -148,7 +157,8 @@ public static class PriorityArbiter
             suppressed,
             privacy,
             next,
-            hiddenInFront);
+            hiddenInFront,
+            [.. statuses.OrderBy(s => s.StartedAt).ThenBy(s => s.Id, StringComparer.Ordinal)]);
     }
 
     /// <summary>Persistent order: priority desc, started earlier first, then id.</summary>

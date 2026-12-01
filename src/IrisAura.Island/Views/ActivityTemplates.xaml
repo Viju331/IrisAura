@@ -35,6 +35,17 @@
       <TextBlock Text="{Binding MoreText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Aura.Mist}"
                  HorizontalAlignment="Center" VerticalAlignment="Center"
                  Visibility="{Binding IsMore, Converter={StaticResource BoolToVisibility}}" />
+      <!-- Battery level ring (connected Bluetooth devices) -->
+      <controls:ProgressRing Width="24" Height="24" Thickness="2" Progress="{Binding Level, FallbackValue=0, TargetNullValue=0}"
+                             RingBrush="{Binding Brush}" TrackBrush="{StaticResource Aura.Surface}"
+                             Visibility="{Binding HasLevel, Converter={StaticResource BoolToVisibility}}" />
+      <!-- Count badge (hotspot clients) -->
+      <Border MinWidth="12" Height="12" CornerRadius="6" Padding="3,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+              Margin="0,-2,-4,0" Background="{StaticResource Aura.Blue}"
+              Visibility="{Binding HasBadge, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="{Binding Badge}" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource Aura.Frost}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Border>
     </Grid>
     <DataTemplate.Triggers>
       <!-- 20 fps is enough for a soft pulse and keeps the layered-window redraw cost low (BLUEPRINT 8.8). -->

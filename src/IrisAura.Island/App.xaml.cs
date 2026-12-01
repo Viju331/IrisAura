@@ -340,6 +340,7 @@ public partial class App : Application
         Add(new PowerProvider());
         Add(new BluetoothProvider());
         Add(new WiredAudioProvider());
+        Add(new Providers.Network.NetworkProvider());
         Add(new PrivacyProvider(_capabilities));
         Add(_timers);
         Add(new DownloadsProvider());

@@ -808,3 +808,22 @@ the original logo, writes `src/IrisAura.Island/Assets/IrisAura.ico` with 9 PNG f
 tile), `<ApplicationIcon>` on the Island, `ARPPRODUCTICON` and a Public-desktop shortcut in the MSI; install test checks
 the shortcut on install and its removal on uninstall.
 
+### Side island, connection icons, device kinds, screen-edge panel (ADR 0017) — 2026-12-01
+
+Owner requests: no calendar/camera on the panel; camera and microphone in a separate pulsing island on the right (brand
+colours, owner's choice); every activity's icon there; pointer at the right screen edge opens the notification panel;
+earbuds / phone / headphones, wired or Bluetooth, with their icon; connected Bluetooth devices with battery; Wi-Fi /
+Ethernet; hotspot with the number of connected devices.
+
+| Check | Result |
+|---|---|
+| Build + tests | ✅ 419 Island tests (SideIslandTests, device kinds, wired rules, network and hotspot rules, Bluetooth status, glyph grid) |
+| Off-screen render (sample data) | ✅ docs/evidence/release-1.2/notifications-sample.png: text-only pill + side island (camera cyan, mic violet, timer) |
+| Network and hotspot APIs unpackaged on DEV-01 | ✅ Ethernet, InternetAccess; hotspot Off, max 8 clients (read only) |
+| Live run of the new build | ✅ all providers started (bluetooth, wired-audio, network …), no errors |
+| Self-test (blueprint layout) | every functional check passes; the known performance budgets fail at machine load |
+| By hand: real call pulse, Wi-Fi ↔ Ethernet, hotspot clients, Bluetooth icons/battery, wired headset, screen edge | ⏳ owner (KI-074, KI-075, KI-076) |
+
+Also fixed: a notification change event that arrived during a running poll was dropped; polls now queue (the safety
+timer alone skips).
+
