@@ -85,6 +85,18 @@ public sealed class ThemeTests
     [InlineData("Aura.Glyph.Wifi")]
     [InlineData("Aura.Glyph.Ethernet")]
     [InlineData("Aura.Glyph.Hotspot")]
+    [InlineData("Aura.Glyph.Link")]
+    [InlineData("Aura.Glyph.Leaf")]
+    [InlineData("Aura.Glyph.Airplane")]
+    [InlineData("Aura.Glyph.NightLight")]
+    [InlineData("Aura.Glyph.Captions")]
+    [InlineData("Aura.Glyph.Accessibility")]
+    [InlineData("Aura.Glyph.Share")]
+    [InlineData("Aura.Glyph.Cast")]
+    [InlineData("Aura.Glyph.Project")]
+    [InlineData("Aura.Glyph.Gear")]
+    [InlineData("Aura.Glyph.ChevronRight")]
+    [InlineData("Aura.Glyph.ChevronLeft")]
     [InlineData("Aura.Glyph.Close")]
     public void Glyph_fits_the_24_unit_design_grid(string key)
     {

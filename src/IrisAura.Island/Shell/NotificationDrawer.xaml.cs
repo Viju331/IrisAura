@@ -15,7 +15,7 @@ namespace IrisAura.Island.Shell;
 /// </summary>
 public partial class NotificationDrawer : Window
 {
-    public const double WidthDip = 392;
+    public const double WidthDip = 412;
     public const double MarginDip = 12;
 
     private bool _backdrop;

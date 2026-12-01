@@ -31,7 +31,7 @@ internal static class NotificationSnapshot
         ];
 
         // Sample "wallpaper" so the glass is visible.
-        var stage = new Grid { Width = 1040, Height = 720 };
+        var stage = new Grid { Width = 1040, Height = 980 };
         stage.Background = new LinearGradientBrush(
             [
                 new GradientStop((Color)Application.Current.FindResource("Aura.Indigo.Color"), 0),
@@ -59,7 +59,9 @@ internal static class NotificationSnapshot
         stage.Children.Add(SidePair(templates));
 
         // Drawer.
-        var model = new NotificationDrawerViewModel(_ => { }, _ => { }, _ => { });
+        var controls = new QuickControlsViewModel(new SampleControls());
+        controls.Apply(new Providers.Controls.QuickState(WiFi: true, Bluetooth: true, Hotspot: false, EnergySaver: false, Volume: 0.62, Muted: false, Brightness: 70));
+        var model = new NotificationDrawerViewModel(_ => { }, _ => { }, _ => { }) { Controls = controls };
         model.Update(items, NotificationPrefs.Default, NotificationAccess.Allowed, running: true, now);
         var drawer = new NotificationDrawer(model, new IslandOptions());
         var frame = (FrameworkElement)drawer.Content;
@@ -182,6 +184,30 @@ internal static class NotificationSnapshot
         Canvas.SetTop(sideBorder, side.Top);
         host.Children.Add(sideBorder);
         return host;
+    }
+
+    /// <summary>Quick controls that change nothing (sample render).</summary>
+    private sealed class SampleControls : Providers.Controls.IQuickControls
+    {
+        public Task<Providers.Controls.QuickState> ReadAsync() => Task.FromResult(Providers.Controls.QuickState.Unknown);
+
+        public Task<bool> SetRadioAsync(bool wifi, bool on) => Task.FromResult(true);
+
+        public Task<bool> SetHotspotAsync(bool on) => Task.FromResult(true);
+
+        public void SetVolume(double level)
+        {
+        }
+
+        public void SetMuted(bool muted)
+        {
+        }
+
+        public bool SetBrightness(int percent) => true;
+
+        public void Open(string target)
+        {
+        }
     }
 
     /// <summary>A plain rounded square in one colour (sample app icon; no third-party artwork).</summary>

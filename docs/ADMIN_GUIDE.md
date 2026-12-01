@@ -64,7 +64,7 @@ Intune / Configuration Manager: deploy as a line-of-business MSI; detection rule
 |---|---|
 | Do not start at sign-in, for everyone | Delete the `IrisAura Island` value under the HKLM Run key after install (repair restores it) or remove the app |
 | Do not start at sign-in, for one user | The user: Task Manager → Startup apps → IrisAura Island → Disable |
-| Plain pill without the side island, or no screen-edge panel | Per user: *Settings… → General* ("Show camera, microphone and activity icons in a small island on the right", "Open the notification panel when the pointer rests at the right edge") |
+| Plain pill without the side island, or no screen-edge panel | Per user: *Settings… → General* ("Show camera, microphone and activity icons in a small island on the right", "Show a tab at the right edge of the screen that opens controls and notifications") |
 | Switch off a source (e.g. camera mirror, call detection, SDK) | Per user: *Settings… → Activities*. Settings live in `%LocalAppData%\IrisAura\island-settings.json` (`"Providers": { "sdk": false }`); there is no machine-wide policy yet |
 | Block one SDK app | Per user: *Settings… → External apps* |
 

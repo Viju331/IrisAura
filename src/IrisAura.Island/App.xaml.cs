@@ -63,6 +63,8 @@ public partial class App : Application
     private NotificationProvider? _notifications;
     private NotificationDrawer? _drawer;
     private NotificationDrawerViewModel? _drawerModel;
+    private EdgeHandle? _edgeHandle;
+    private readonly Providers.Controls.IQuickControls _quickControls = new Providers.Controls.WindowsQuickControls();
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -407,7 +409,22 @@ public partial class App : Application
         _controller.SettingsRequested += (_, _) => ShowSettings();
         _controller.NotificationsRequested += (_, _) => ToggleDrawer();
         _island.DrawerHotkeyPressed += (_, _) => ToggleDrawer();
-        _island.RightEdgeRested += (_, _) => ToggleDrawer(forceOpen: true, fromEdge: true);
+        _island.RightEdgeRested += (_, edge) =>
+        {
+            if (_drawer is not null)
+            {
+                return;
+            }
+
+            if (_edgeHandle is null)
+            {
+                _edgeHandle = new EdgeHandle();
+                _island.RegisterOwnedWindow(_edgeHandle);
+                _edgeHandle.OpenRequested += (_, clicked) => ToggleDrawer(forceOpen: true, fromEdge: !clicked);
+            }
+
+            _edgeHandle.ShowAt(edge.Monitor, edge.Y);
+        };
         var timers = _timers;
         _controller.StartTimerRequested += (_, duration) => timers.StartTimer(duration);
         _island.TimerHotkeyPressed += (_, _) => timers.StartOrToggle();
@@ -559,6 +576,7 @@ public partial class App : Application
         }
 
         var notifications = _notifications;
+        var controls = new QuickControlsViewModel(_quickControls);
         _drawerModel = new NotificationDrawerViewModel(
             item =>
             {
@@ -575,8 +593,17 @@ public partial class App : Application
                 {
                     notifications.Remove(id);
                 }
-            });
+            })
+        {
+            Controls = controls,
+        };
         RefreshDrawer();
+
+        // Quick controls follow Windows while the panel is open (radios, volume keys, brightness keys).
+        _ = controls.RefreshAsync();
+        var controlsTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
+        controlsTimer.Tick += async (_, _) => await controls.RefreshAsync();
+        controlsTimer.Start();
         _drawer = new NotificationDrawer(_drawerModel, _options);
         _island.RegisterOwnedWindow(_drawer);
         EventHandler onChanged = (_, _) => Dispatcher.BeginInvoke(RefreshDrawer);
@@ -585,6 +612,7 @@ public partial class App : Application
         _drawer.SettingsRequested += (_, _) => ShowSettings();
         _drawer.Closed += (_, _) =>
         {
+            controlsTimer.Stop();
             notifications.Changed -= onChanged;
             _drawer = null;
             _drawerModel = null;
@@ -722,6 +750,7 @@ public partial class App : Application
         }
 
         _drawer?.Close();
+        _edgeHandle?.Close();
         _host?.StopAll();
         _controller?.Dispose();
         _levels?.Dispose();

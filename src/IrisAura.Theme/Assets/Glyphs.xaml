@@ -139,6 +139,32 @@
                          M 4.6,4.6 L 6,6 C 4.5,7.5 3.5,9.6 3.5,12 C 3.5,14.4 4.5,16.5 6,18 L 4.6,19.4 C 2.7,17.5 1.5,14.9 1.5,12 C 1.5,9.1 2.7,6.5 4.6,4.6 Z
                          M 19.4,4.6 C 21.3,6.5 22.5,9.1 22.5,12 C 22.5,14.9 21.3,17.5 19.4,19.4 L 18,18 C 19.5,16.5 20.5,14.4 20.5,12 C 20.5,9.6 19.5,7.5 18,6 Z" />
 
+  <!-- Quick controls and the screen-edge tab (owner request 2026-12-01, ADR 0018). Original shapes. -->
+  <PathGeometry x:Key="Aura.Glyph.Link" po:Freeze="True"
+                Figures="M 9.5,7 H 7 C 4.2,7 2,9.2 2,12 C 2,14.8 4.2,17 7,17 H 9.5 V 15 H 7 C 5.3,15 4,13.7 4,12 C 4,10.3 5.3,9 7,9 H 9.5 Z M 14.5,7 H 17 C 19.8,7 22,9.2 22,12 C 22,14.8 19.8,17 17,17 H 14.5 V 15 H 17 C 18.7,15 20,13.7 20,12 C 20,10.3 18.7,9 17,9 H 14.5 Z M 8,11 H 16 V 13 H 8 Z" />
+  <PathGeometry x:Key="Aura.Glyph.Leaf" po:Freeze="True"
+                Figures="M 20,3 C 11,3 4,7.5 4,15 C 4,16.6 4.4,18 5,19.2 L 3,21 L 4.4,22 L 6.2,20.4 C 7.5,21.4 9.1,22 11,22 C 17.5,22 20,15 20,3 Z M 8,18 C 9.5,14 12.5,11 16,9 C 13,12 10.8,15 9.7,18.6 Z" FillRule="EvenOdd" />
+  <PathGeometry x:Key="Aura.Glyph.Airplane" po:Freeze="True"
+                Figures="M 12,2 C 12.8,2 13.5,2.8 13.5,3.8 V 9 L 21,13.5 V 15.5 L 13.5,13.2 V 18.2 L 15.8,20 V 21.5 L 12,20.4 L 8.2,21.5 V 20 L 10.5,18.2 V 13.2 L 3,15.5 V 13.5 L 10.5,9 V 3.8 C 10.5,2.8 11.2,2 12,2 Z" />
+  <PathGeometry x:Key="Aura.Glyph.NightLight" po:Freeze="True"
+                Figures="M 14.5,3 C 10,3.5 6.5,7.3 6.5,12 C 6.5,16.97 10.53,21 15.5,21 C 17.4,21 19.2,20.4 20.6,19.4 C 15.9,18.9 12.3,14.9 12.3,10.1 C 12.3,7.4 13.1,4.9 14.5,3 Z" />
+  <PathGeometry x:Key="Aura.Glyph.Captions" po:Freeze="True"
+                Figures="M 4,5 H 20 C 21.1,5 22,5.9 22,7 V 17 C 22,18.1 21.1,19 20,19 H 4 C 2.9,19 2,18.1 2,17 V 7 C 2,5.9 2.9,5 4,5 Z M 5,13 V 15 H 11 V 13 Z M 13,13 V 15 H 19 V 13 Z M 5,9.5 V 11.5 H 15 V 9.5 Z" FillRule="EvenOdd" />
+  <PathGeometry x:Key="Aura.Glyph.Accessibility" po:Freeze="True"
+                Figures="M 12,2.5 A 2,2 0 1 1 12,6.5 A 2,2 0 1 1 12,2.5 Z M 4,7.5 H 20 V 9.5 H 14.5 V 13 L 16.5,21 H 14.4 L 12.5,14.5 H 11.5 L 9.6,21 H 7.5 L 9.5,13 V 9.5 H 4 Z" />
+  <PathGeometry x:Key="Aura.Glyph.Share" po:Freeze="True"
+                Figures="M 18,2.5 A 2.5,2.5 0 1 1 18,7.5 A 2.5,2.5 0 1 1 18,2.5 Z M 6,9.5 A 2.5,2.5 0 1 1 6,14.5 A 2.5,2.5 0 1 1 6,9.5 Z M 18,16.5 A 2.5,2.5 0 1 1 18,21.5 A 2.5,2.5 0 1 1 18,16.5 Z M 7.7,11 L 16.3,6.2 L 17.2,7.9 L 8.6,12.7 Z M 8.6,11.3 L 17.2,16.1 L 16.3,17.8 L 7.7,13 Z" />
+  <PathGeometry x:Key="Aura.Glyph.Cast" po:Freeze="True"
+                Figures="M 3,4 H 21 C 21.6,4 22,4.4 22,5 V 18 C 22,18.6 21.6,19 21,19 H 15 V 17 H 20 V 6 H 4 V 9 H 2 V 5 C 2,4.4 2.4,4 3,4 Z M 2,11 C 7,11 11,15 11,20 H 9 C 9,16.1 5.9,13 2,13 Z M 2,15 C 4.8,15 7,17.2 7,20 H 5 C 5,18.3 3.7,17 2,17 Z M 2,18 A 2,2 0 0 1 4,20 H 2 Z" />
+  <PathGeometry x:Key="Aura.Glyph.Project" po:Freeze="True"
+                Figures="M 2,4 H 14 V 13 H 2 Z M 4,6 V 11 H 12 V 6 Z M 10,15 H 12 V 16 H 20 V 11 H 16 V 9 H 22 V 18 H 10 Z" FillRule="EvenOdd" />
+  <PathGeometry x:Key="Aura.Glyph.Gear" po:Freeze="True"
+                Figures="M 10.5,2 H 13.5 L 14,4.6 L 16,5.5 L 18.2,4 L 20.3,6.1 L 18.8,8.3 L 19.6,10.3 L 22,10.7 V 13.6 L 19.6,14 L 18.8,16 L 20.3,18.2 L 18.2,20.3 L 16,18.8 L 14,19.6 L 13.5,22 H 10.5 L 10,19.6 L 8,18.8 L 5.8,20.3 L 3.7,18.2 L 5.2,16 L 4.4,14 L 2,13.6 V 10.7 L 4.4,10.3 L 5.2,8.3 L 3.7,6.1 L 5.8,4 L 8,5.5 L 10,4.6 Z M 12,8.5 A 3.5,3.5 0 1 0 12,15.5 A 3.5,3.5 0 1 0 12,8.5 Z" FillRule="EvenOdd" />
+  <PathGeometry x:Key="Aura.Glyph.ChevronRight" po:Freeze="True"
+                Figures="M 9,5 L 16,12 L 9,19 L 7.6,17.6 L 13.2,12 L 7.6,6.4 Z" />
+  <PathGeometry x:Key="Aura.Glyph.ChevronLeft" po:Freeze="True"
+                Figures="M 15,5 L 8,12 L 15,19 L 16.4,17.6 L 10.8,12 L 16.4,6.4 Z" />
+
   <!-- Notification drawer (ADR 0015): an original bell and a close cross on the 24-unit grid. -->
   <PathGeometry x:Key="Aura.Glyph.Bell" po:Freeze="True"
                 Figures="M 12,3 C 8.7,3 6.5,5.6 6.5,9 V 13.5 L 4.5,16.5 V 17.5 H 19.5 V 16.5 L 17.5,13.5 V 9 C 17.5,5.6 15.3,3 12,3 Z

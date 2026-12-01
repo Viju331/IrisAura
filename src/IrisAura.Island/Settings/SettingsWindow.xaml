@@ -70,7 +70,7 @@
       </WrapPanel>
       <CheckBox x:Name="Glass" Content="Glass look, tinted with each app's own colour" Checked="OnShellChanged" Unchecked="OnShellChanged" />
       <CheckBox x:Name="SideIslandBox" Content="Show camera, microphone and activity icons in a small island on the right" Checked="OnShellChanged" Unchecked="OnShellChanged" />
-      <CheckBox x:Name="EdgeBox" Content="Open the notification panel when the pointer rests at the right edge of the screen" Checked="OnShellChanged" Unchecked="OnShellChanged" />
+      <CheckBox x:Name="EdgeBox" Content="Show a tab at the right edge of the screen that opens controls and notifications" Checked="OnShellChanged" Unchecked="OnShellChanged" />
       <TextBlock Text="Panel (hover the Island)" Style="{StaticResource Note}" Margin="0,10,0,2" />
       <CheckBox x:Name="PanelCalendarBox" Content="Show the calendar" Checked="OnShellChanged" Unchecked="OnShellChanged" />
       <CheckBox x:Name="PanelMirrorBox" Content="Show the camera mirror" Checked="OnShellChanged" Unchecked="OnShellChanged" />

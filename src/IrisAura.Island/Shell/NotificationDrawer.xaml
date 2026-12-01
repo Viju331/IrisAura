@@ -58,6 +58,168 @@
         <Setter Property="Width" Value="28" />
         <Setter Property="Height" Value="28" />
       </Style>
+
+      <!-- ===== Quick controls (ADR 0018): IrisAura's own modules on glass ===== -->
+      <Style x:Key="ControlCard" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource Aura.Glass.Card}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Aura.Glass.Edge}" />
+        <Setter Property="BorderThickness" Value="1" />
+      </Style>
+
+      <!-- Bare button: the template's content is the whole look; a cyan ring on keyboard focus. -->
+      <Style x:Key="BareButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Aura.Frost}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bg" Background="Transparent" CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                      BorderThickness="1.5" BorderBrush="Transparent">
+                <ContentPresenter />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bg" Property="Background" Value="{StaticResource Aura.Glass.CardHover}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                  <Setter TargetName="Bg" Property="BorderBrush" Value="{StaticResource Aura.Cyan}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                  <Setter TargetName="Bg" Property="Opacity" Value="0.8" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Icon disc: the Aura ring when on, dark glass when off. -->
+      <DataTemplate x:Key="IconDisc">
+        <Grid Width="34" Height="34">
+          <Ellipse x:Name="Disc" Fill="{StaticResource Aura.Surface}" />
+          <Viewbox Width="16" Height="16">
+            <Path Width="24" Height="24" Stretch="None" Fill="{StaticResource Aura.Frost}" Data="{Binding Glyph, Converter={StaticResource GlyphKey}}" />
+          </Viewbox>
+        </Grid>
+        <DataTemplate.Triggers>
+          <DataTrigger Binding="{Binding IsOn}" Value="True">
+            <Setter TargetName="Disc" Property="Fill" Value="{StaticResource Aura.Ring}" />
+          </DataTrigger>
+        </DataTemplate.Triggers>
+      </DataTemplate>
+
+      <!-- Large pill: icon disc, name and status; chevron opens the Windows page. -->
+      <DataTemplate x:Key="PillTile">
+        <Border Style="{StaticResource ControlCard}" CornerRadius="26" Height="52" Margin="0,0,0,8">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button Style="{StaticResource BareButton}" Tag="26" Command="{Binding Command}"
+                    AutomationProperties.Name="{Binding AccessibleName}">
+              <StackPanel Orientation="Horizontal" Margin="9,0,0,0" VerticalAlignment="Center">
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource IconDisc}" />
+                <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Label}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Status}" Style="{StaticResource Caption}" />
+                </StackPanel>
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="1" Style="{StaticResource SmallIconButton}" Tag="{StaticResource Aura.Glyph.ChevronRight}"
+                    Command="{Binding More}" Margin="0,0,6,0" ToolTip="More settings"
+                    AutomationProperties.Name="{Binding Label, StringFormat={}{0} settings}"
+                    Visibility="{Binding HasMore, Converter={StaticResource BoolToVisibility}}" />
+          </Grid>
+        </Border>
+        <DataTemplate.Triggers>
+          <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+            <Setter Property="Opacity" Value="0.55" />
+          </DataTrigger>
+        </DataTemplate.Triggers>
+      </DataTemplate>
+
+      <!-- Square: icon disc over a short label. -->
+      <DataTemplate x:Key="SquareTile">
+        <Border Style="{StaticResource ControlCard}" CornerRadius="20" Margin="4,0,4,8">
+          <Button Style="{StaticResource BareButton}" Tag="20" Command="{Binding Command}" AutomationProperties.Name="{Binding AccessibleName}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+              <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource IconDisc}" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding Label}" FontSize="10.5" Margin="2,5,2,0" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                         HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </Border>
+      </DataTemplate>
+
+      <!-- Round: a glass disc with the icon; label below. -->
+      <DataTemplate x:Key="RoundTile">
+        <StackPanel Margin="0,0,0,4">
+          <Border Style="{StaticResource ControlCard}" CornerRadius="23" Width="46" Height="46" HorizontalAlignment="Center">
+            <Button Style="{StaticResource BareButton}" Tag="23" Command="{Binding Command}" AutomationProperties.Name="{Binding AccessibleName}">
+              <Viewbox Width="18" Height="18">
+                <Path Width="24" Height="24" Stretch="None" Fill="{StaticResource Aura.Frost}" Data="{Binding Glyph, Converter={StaticResource GlyphKey}}" />
+              </Viewbox>
+            </Button>
+          </Border>
+          <TextBlock Text="{Binding Label}" FontSize="10.5" Margin="0,4,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </DataTemplate>
+
+      <!-- Slider: thick rounded track, Aura ring fill, light thumb. -->
+      <Style x:Key="SliderFill" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RepeatButton">
+              <Border Height="8" CornerRadius="4" Background="{TemplateBinding Background}" />
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="AuraSlider" TargetType="Slider">
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="100" />
+        <Setter Property="SmallChange" Value="2" />
+        <Setter Property="LargeChange" Value="10" />
+        <Setter Property="IsMoveToPointEnabled" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Slider">
+              <Grid Height="24">
+                <Border Height="8" CornerRadius="4" Background="{StaticResource Aura.Surface}" VerticalAlignment="Center" />
+                <Track x:Name="PART_Track">
+                  <Track.DecreaseRepeatButton>
+                    <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource SliderFill}" Background="{StaticResource Aura.Ring}" />
+                  </Track.DecreaseRepeatButton>
+                  <Track.IncreaseRepeatButton>
+                    <RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource SliderFill}" Background="Transparent" />
+                  </Track.IncreaseRepeatButton>
+                  <Track.Thumb>
+                    <Thumb Width="16" Height="16">
+                      <Thumb.Template>
+                        <ControlTemplate TargetType="Thumb">
+                          <Ellipse x:Name="Knob" Fill="{StaticResource Aura.Frost}" Stroke="{StaticResource Aura.Glass.Edge}" StrokeThickness="1" />
+                        </ControlTemplate>
+                      </Thumb.Template>
+                    </Thumb>
+                  </Track.Thumb>
+                </Track>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                  <Setter TargetName="PART_Track" Property="Opacity" Value="1" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
     </ResourceDictionary>
   </Window.Resources>
 
@@ -74,12 +236,92 @@
         </Grid.RenderTransform>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <!-- Quick controls (ADR 0018) -->
+        <StackPanel DataContext="{Binding Controls}" Margin="0,0,8,6">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="1.25*" />
+              <ColumnDefinition Width="4" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <ItemsControl ItemsSource="{Binding Pills}" ItemTemplate="{StaticResource PillTile}" Focusable="False" />
+            <ItemsControl Grid.Column="2" ItemsSource="{Binding Squares}" ItemTemplate="{StaticResource SquareTile}" Focusable="False"
+                          Height="172" Margin="-4,0,-4,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="2" Rows="2" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Buttons}" ItemTemplate="{StaticResource RoundTile}" Focusable="False" Margin="0,2,0,6">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+
+          <Border Style="{StaticResource ControlCard}" CornerRadius="20" Padding="14,8,14,8" Margin="0,0,0,8"
+                  Visibility="{Binding HasBrightness, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="Brightness" FontSize="12" FontWeight="SemiBold" />
+              <Grid Margin="0,2,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Viewbox Width="13" Height="13">
+                  <Path Width="24" Height="24" Stretch="None" Fill="{StaticResource Aura.Mist}" Data="{StaticResource Aura.Glyph.Brightness}" />
+                </Viewbox>
+                <Slider Grid.Column="1" Style="{StaticResource AuraSlider}" Margin="10,0" Value="{Binding Brightness, Mode=TwoWay}"
+                        AutomationProperties.Name="Brightness" />
+                <Viewbox Grid.Column="2" Width="18" Height="18">
+                  <Path Width="24" Height="24" Stretch="None" Fill="{StaticResource Aura.Frost}" Data="{StaticResource Aura.Glyph.Brightness}" />
+                </Viewbox>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource ControlCard}" CornerRadius="20" Padding="14,8,8,8"
+                  Visibility="{Binding HasVolume, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="Sound" FontSize="12" FontWeight="SemiBold" />
+              <Grid Margin="0,2,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="MuteButton" Command="{Binding ToggleMute}" Margin="-6,0,0,0" ToolTip="Mute" AutomationProperties.Name="Mute or unmute">
+                  <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource SmallIconButton}">
+                      <Setter Property="Tag" Value="{StaticResource Aura.Glyph.Volume}" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                          <Setter Property="Tag" Value="{StaticResource Aura.Glyph.VolumeMute}" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Button.Style>
+                </Button>
+                <Slider Grid.Column="1" Style="{StaticResource AuraSlider}" Margin="6,0,10,0" Value="{Binding Volume, Mode=TwoWay}"
+                        AutomationProperties.Name="Volume" />
+                <Button Grid.Column="2" Style="{StaticResource SmallIconButton}" Tag="{StaticResource Aura.Glyph.Gear}"
+                        Command="{Binding OpenSettings}" ToolTip="All Windows settings" AutomationProperties.Name="Open Windows Settings" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
         <!-- Header -->
-        <Grid Margin="0,0,8,10">
+        <Grid Grid.Row="1" Margin="0,8,8,8">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
@@ -90,7 +332,7 @@
             <Path Width="24" Height="24" Stretch="None" Fill="{StaticResource Aura.Ring}" Data="{StaticResource Aura.Glyph.Bell}" />
           </Viewbox>
           <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="Notifications" FontSize="18" FontWeight="SemiBold" FontFamily="{StaticResource Aura.Font.Display}" />
+            <TextBlock Text="Notifications" FontSize="15" FontWeight="SemiBold" FontFamily="{StaticResource Aura.Font.Display}" />
             <TextBlock Text="{Binding Summary}" Style="{StaticResource Caption}" />
           </StackPanel>
           <Button Grid.Column="2" Style="{StaticResource IslandTextButton}" Content="Clear all" VerticalAlignment="Center"
@@ -101,7 +343,7 @@
         </Grid>
 
         <!-- Groups -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0"
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0"
                       Focusable="False">
           <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
             <ItemsControl.ItemTemplate>
@@ -184,7 +426,7 @@
         </ScrollViewer>
 
         <!-- Empty / not available -->
-        <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,0,20,0"
+        <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,0,20,0"
                     Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
           <Viewbox Width="36" Height="36" Opacity="0.6">
             <Path Width="24" Height="24" Stretch="None" Fill="{StaticResource Aura.Mist}" Data="{StaticResource Aura.Glyph.Bell}" />
@@ -193,7 +435,7 @@
           <TextBlock Text="New notifications appear here and drop from the Island." Style="{StaticResource Caption}"
                      HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0" />
         </StackPanel>
-        <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="12,0,20,0"
+        <StackPanel Grid.Row="2" VerticalAlignment="Center" Margin="12,0,20,0"
                     Visibility="{Binding IsAvailable, Converter={StaticResource InverseBoolToVisibility}}">
           <TextBlock Text="Notifications are off" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
           <TextBlock Text="{Binding StatusText}" FontSize="12.5" Foreground="{StaticResource Aura.Mist}" TextWrapping="Wrap"
@@ -202,8 +444,8 @@
                   Click="OnOpenSettings" Margin="0" />
         </StackPanel>
 
-        <TextBlock Grid.Row="2" Style="{StaticResource Caption}" Margin="0,8,8,0" HorizontalAlignment="Center"
-                   Text="Ctrl+Alt+Shift+N or Esc closes this panel" />
+        <TextBlock Grid.Row="3" Style="{StaticResource Caption}" Margin="0,8,8,0" HorizontalAlignment="Center"
+                   Text="Ctrl+Alt+Shift+N or Esc closes this panel · only the notifications scroll" />
       </Grid>
     </Grid>
   </Border>

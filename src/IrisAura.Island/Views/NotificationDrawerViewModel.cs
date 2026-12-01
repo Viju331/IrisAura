@@ -67,6 +67,9 @@ public sealed class NotificationDrawerViewModel : ObservableObject
 
     public ObservableCollection<NotificationGroupView> Groups { get; } = [];
 
+    /// <summary>Quick controls above the notifications (ADR 0018), or <see langword="null"/> without them.</summary>
+    public QuickControlsViewModel? Controls { get; init; }
+
     public bool IsAvailable
     {
         get => _isAvailable;

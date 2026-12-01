@@ -808,6 +808,16 @@ the original logo, writes `src/IrisAura.Island/Assets/IrisAura.ico` with 9 PNG f
 tile), `<ApplicationIcon>` on the Island, `ARPPRODUCTICON` and a Public-desktop shortcut in the MSI; install test checks
 the shortcut on install and its removal on uninstall.
 
+### Quick controls panel and screen-edge tab (ADR 0018) — 2026-12-01
+
+Owner request: a tab at the right screen edge opening a glass panel with brightness / volume bars and the Windows
+quick-settings items, with the notification list below (only the list scrolls). Built: `EdgeHandle`, `QuickControlsViewModel`,
+`WindowsQuickControls` (Radios, tethering, energy-saver status, WMI brightness, CoreAudio volume; Settings pages / System32
+apps for the rest), new glyphs, `radios` capability in the identity package. Checks: 438 Island tests (QuickControlsTests 7);
+APIs probed on DEV-01 (radio access Allowed, Wi-Fi Off / Bluetooth On, energy saver Disabled, WMI brightness 80,
+LiveCaptions.exe and DisplaySwitch.exe present); sample render docs/evidence/release-1.2/notifications-sample.png; panel
+opened live with `--notifications`: no errors, no crash. Hand checks: KI-076, KI-078.
+
 ### Side island, connection icons, device kinds, screen-edge panel (ADR 0017) — 2026-12-01
 
 Owner requests: no calendar/camera on the panel; camera and microphone in a separate pulsing island on the right (brand

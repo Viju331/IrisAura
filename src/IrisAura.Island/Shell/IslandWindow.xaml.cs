@@ -87,7 +87,7 @@ public partial class IslandWindow : Window
     private int _sideCount;
     private TimeSpan? _edgeSince;
     private bool _edgeFired;
-    private static readonly TimeSpan EdgeDwell = TimeSpan.FromMilliseconds(450);
+    private static readonly TimeSpan EdgeDwell = TimeSpan.FromMilliseconds(150);
 
     public IslandWindow(IslandOptions options)
     {
@@ -171,8 +171,11 @@ public partial class IslandWindow : Window
     /// <summary>Ctrl+Alt+Shift+N: open or close the notification drawer (ADR 0015).</summary>
     public event EventHandler? DrawerHotkeyPressed;
 
-    /// <summary>The pointer rested at the right edge of the screen (opens the notification panel; owner request 2026-12-01).</summary>
-    public event EventHandler<MonitorDescriptor>? RightEdgeRested;
+    /// <summary>
+    /// The pointer reached the right edge of the screen (shows the panel tab; owner request 2026-12-01): the display and
+    /// the pointer's height in pixels.
+    /// </summary>
+    public event EventHandler<(MonitorDescriptor Monitor, int Y)>? RightEdgeRested;
 
     /// <summary>Icons in the side island now (diagnostics).</summary>
     public int SideIconCount => _sideCount;
@@ -1136,9 +1139,9 @@ public partial class IslandWindow : Window
     }
 
     /// <summary>
-    /// Right screen edge → notification panel (owner request 2026-12-01): the pointer rests on the last pixel column of
-    /// the rightmost display, in the middle 60 % of its height (not the corners, where close buttons and scroll arrows
-    /// are), for 450 ms, with no mouse button down (so dragging a scroll bar never opens it). Off in full screen.
+    /// Right screen edge → panel tab (owner request 2026-12-01, ADR 0018): the pointer on the last pixel column of the
+    /// rightmost display, in the middle 60 % of its height (not the corners, where close buttons and scroll arrows are),
+    /// for 150 ms, with no mouse button down (so dragging a scroll bar never shows it). Off in full screen.
     /// </summary>
     private void CheckRightEdge(int x, int y, TimeSpan now)
     {
@@ -1157,7 +1160,7 @@ public partial class IslandWindow : Window
                 if (!_edgeFired && now - _edgeSince.Value >= EdgeDwell)
                 {
                     _edgeFired = true;
-                    RightEdgeRested?.Invoke(this, monitor);
+                    RightEdgeRested?.Invoke(this, (monitor, y));
                 }
 
                 return;

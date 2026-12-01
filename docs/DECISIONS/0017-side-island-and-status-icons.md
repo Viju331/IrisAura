@@ -40,7 +40,7 @@
 7. **Wired headphones** (`WiredAudioProvider`): CoreAudio endpoint notifications (NAudio `MMDeviceNotificationClient`,
    approved package): an output endpoint becoming active with form factor headphones/headset on a non-Bluetooth bus
    shows "Headphones / Headset / Earphones connected · Wired" (jack) or "· USB".
-8. **Screen edge → notification panel**: the pointer resting on the last pixel column of the rightmost display, in the
+8. **Screen edge → notification panel** (superseded by ADR 0018: the edge now shows a tab that opens the panel): the pointer resting on the last pixel column of the rightmost display, in the
    middle 60 % of its height, for 450 ms, with no mouse button down, not in full screen. Opened this way the panel
    closes when the pointer leaves it. Setting, default on.
 9. **Panel**: calendar and camera-mirror cards off by default (Settings → General → Panel); without them the panel is

@@ -31,6 +31,8 @@
   <Capabilities>
     <rescap:Capability Name="runFullTrust" />
     <uap3:Capability Name="userNotificationListener" />
+    <!-- Quick controls (ADR 0018): switch the Wi-Fi / Bluetooth radios (Windows.Devices.Radios). -->
+    <DeviceCapability Name="radios" />
   </Capabilities>
   <Applications>
     <Application Id="IrisAura.Island" Executable="IrisAura.Island.exe"
