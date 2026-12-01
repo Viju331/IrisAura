@@ -314,6 +314,7 @@ FaceCredential::FaceCredential(FaceProvider* provider, CREDENTIAL_PROVIDER_USAGE
 
 FaceCredential::~FaceCredential()
 {
+    CloseScanPopup(_popup);
     ClearCredential();
     if (_events != nullptr)
     {
@@ -373,6 +374,8 @@ HRESULT FaceCredential::Advise(ICredentialProviderCredentialEvents* events) noex
 
 HRESULT FaceCredential::UnAdvise() noexcept
 {
+    CloseScanPopup(_popup);
+    _popup = nullptr;
     if (_events != nullptr)
     {
         _events->Release();
@@ -573,6 +576,26 @@ void FaceCredential::StartCheck() noexcept
     }
 
     SetStatus(TextLooking);
+    try
+    {
+        _scan = std::make_shared<ScanState>();
+    }
+    catch (...)
+    {
+        _checking = false;
+        return;
+    }
+
+    // The face-scan popup at the top of the screen (UI thread; owned by LogonUI's window).
+    CloseScanPopup(_popup);
+    HWND owner = nullptr;
+    if (_events != nullptr)
+    {
+        _events->OnCreatingWindow(&owner);
+    }
+
+    _popup = ShowScanPopup(owner, _scan);
+
     // The worker keeps this credential, its provider and the DLL alive until it ends.
     AddRef();
     _provider->AddRef();
@@ -594,7 +617,16 @@ DWORD WINAPI FaceCredential::CheckThread(LPVOID parameter) noexcept
 {
     auto* self = static_cast<FaceCredential*>(parameter);
     FaceProvider* provider = self->_provider;
-    self->RunCheck();
+    std::shared_ptr<ScanState> scan;
+    try
+    {
+        scan = self->_scan; // not replaced while this check runs
+    }
+    catch (...)
+    {
+    }
+
+    self->RunCheck(scan);
     self->_checking = false;
     provider->NotifyChanged();
     provider->Release();
@@ -603,13 +635,22 @@ DWORD WINAPI FaceCredential::CheckThread(LPVOID parameter) noexcept
     return 0;
 }
 
-void FaceCredential::RunCheck() noexcept
+void FaceCredential::RunCheck(const std::shared_ptr<ScanState>& scan) noexcept
 {
+    auto finish = [&](ScanPhase phase) noexcept
+    {
+        if (scan != nullptr)
+        {
+            scan->phase = static_cast<int>(phase);
+        }
+    };
+
     try
     {
         std::string reply;
         if (!AskService(reply))
         {
+            finish(ScanPhase::Failed);
             SetStatus(TextNoService);
             return;
         }
@@ -642,10 +683,14 @@ void FaceCredential::RunCheck() noexcept
             if (!ok)
             {
                 Wipe(password);
+                finish(ScanPhase::Failed);
                 SetStatus(TextNoService);
                 return;
             }
 
+            // Show the check before Windows signs in (the popup draws it on the UI thread).
+            finish(ScanPhase::Matched);
+            ::Sleep(650);
             {
                 std::lock_guard guard(_lock); // inside RunCheck's try: a lock error drops the match (fail closed)
                 _domain = std::move(domain);
@@ -658,6 +703,7 @@ void FaceCredential::RunCheck() noexcept
             return;
         }
 
+        finish(ScanPhase::Failed);
         const std::string reason = reply.size() > 3 ? reply.substr(3) : std::string();
         SetStatus(reason == "cooldown" ? TextCooldown
             : reason == "not-enrolled" ? TextNotEnrolled
@@ -667,6 +713,7 @@ void FaceCredential::RunCheck() noexcept
     }
     catch (...)
     {
+        finish(ScanPhase::Failed);
         SetStatus(TextNoService);
     }
 }

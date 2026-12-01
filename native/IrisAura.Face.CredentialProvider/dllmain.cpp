@@ -104,6 +104,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*reserved*/) noexcep
 {
     if (reason == DLL_PROCESS_ATTACH)
     {
+        g_module = module;
         ::DisableThreadLibraryCalls(module);
     }
 

@@ -41,7 +41,9 @@ asks for your password once, runs a live face test, and only then registers the 
 ## Use
 
 Press **Win+L**. On the lock screen choose **Sign-in options** if needed, then the **IrisAura Face** tile, and look
-at the camera. "Try again" re-checks. Your PIN/password tile is always there.
+at the camera. A dark square appears at the top of the screen with IrisAura's face mark and a sweeping ring; when you
+are recognised it shows a **check** and Windows unlocks; if not, it turns red and you can use **Try again** or your
+PIN/password. "Try again" re-checks. Your PIN/password tile is always there.
 
 Administrator commands (`%ProgramFiles%\IrisAura\FaceSignIn\IrisAura.Face.SignIn.exe`): `status`, `test`,
 `setup` (enrol again / new password after changing it), `remove` (erase face and password).

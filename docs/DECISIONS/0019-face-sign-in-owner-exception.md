@@ -34,10 +34,17 @@
    `KERB_INTERACTIVE_UNLOCK_LOGON` (Negotiate) — signing in once. No camera/ML/network code; every method catches
    everything; any failure leaves a status line and no credential; Windows' providers are never filtered. Kill switch
    `HKLM\SOFTWARE\IrisAura\FaceSignIn\Disabled = 1`. No `DllRegisterServer`.
-5. **Pre-flight outside LogonUI**: `IrisAura.Tools face provider-check` loads the DLL in a normal process and calls the
+5. **Face-scan popup** (owner request 2026-12-01, `ScanPopup.cpp`): when a check starts, a dark glass square appears
+   at the top centre of the sign-in screen with IrisAura's bracket-person mark (BLUEPRINT §0.5); an Aura-ring arc
+   (cyan → violet) sweeps and the brackets pulse while scanning; a match draws a check (the sign-in follows 0.65 s
+   later); a failure turns it Aura.Error with a short shake. The owner's reference was another vendor's face-unlock
+   popup; its glyph and trade dress are not copied. Click-through, non-activating, owned by LogonUI's window
+   (`OnCreatingWindow`), animated by `WM_TIMER` on LogonUI's UI thread, GDI+ only; it reads a shared phase and never
+   calls the provider; each popup keeps the DLL loaded until it closes; it fades out by itself (at most 20 s).
+6. **Pre-flight outside LogonUI**: `IrisAura.Tools face provider-check` loads the DLL in a normal process and calls the
    COM surface for both scenarios. It caught a fail-fast (recursive `std::mutex` lock → `std::terminate` in a `noexcept`
    method) that would have crashed the sign-in screen; fixed, and every lock is now inside a handler.
-6. **Install / remove**: `scripts/face-signin/install.ps1` (recovery kit confirmations, restore point, provider check,
+7. **Install / remove**: `scripts/face-signin/install.ps1` (recovery kit confirmations, restore point, provider check,
    service, setup, live face test, then — last — the tile registration); `uninstall.ps1` (tile first, then data, task,
    files). Emergency steps from Windows Recovery are in `docs/FACE_SIGNIN.md`.
 

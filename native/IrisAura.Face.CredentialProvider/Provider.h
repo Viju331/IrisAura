@@ -15,6 +15,9 @@
 #include <atomic>
 #include <mutex>
 #include <string>
+#include <memory>
+
+#include "ScanPopup.h"
 
 // {34E8C82A-3C15-4890-83B3-A61819F96551}
 inline constexpr CLSID CLSID_IrisAuraFaceProvider = { 0x34e8c82a, 0x3c15, 0x4890, { 0x83, 0xb3, 0xa6, 0x18, 0x19, 0xf9, 0x65, 0x51 } };
@@ -72,7 +75,7 @@ public:
 private:
     ~FaceCredential();
     static DWORD WINAPI CheckThread(LPVOID parameter) noexcept;
-    void RunCheck() noexcept;
+    void RunCheck(const std::shared_ptr<ScanState>& scan) noexcept;
     void SetStatus(const wchar_t* text) noexcept;
     void ClearCredential() noexcept;
 
@@ -87,6 +90,8 @@ private:
     std::wstring _password;
     bool _hasCredential = false;
     std::atomic<bool> _checking{ false };
+    std::shared_ptr<ScanState> _scan; // set on the UI thread before a check starts; read by its worker
+    HWND _popup = nullptr;            // UI thread only
 };
 
 class FaceProvider final : public ICredentialProvider

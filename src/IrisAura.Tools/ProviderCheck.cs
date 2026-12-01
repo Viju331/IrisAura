@@ -75,7 +75,7 @@ internal static class ProviderCheck
             string status = string.Empty;
             for (var wait = 0; wait < 160 && !status.Contains("not running", StringComparison.Ordinal); wait++)
             {
-                Thread.Sleep(100);
+                Pump(100); // the face-scan popup animates on this thread's messages, as on LogonUI's UI thread
                 credential.GetStringValue(2, out var statusPtr);
                 status = Marshal.PtrToStringUni(statusPtr) ?? string.Empty;
                 Marshal.FreeCoTaskMem(statusPtr);
@@ -87,19 +87,61 @@ internal static class ProviderCheck
                 $"response {response}");
             Marshal.FreeCoTaskMem(text);
             Check($"{name}: Try again link", credential.CommandLinkClicked(3) == 0);
-            Thread.Sleep(200);
+            Pump(200);
             Marshal.ReleaseComObject(credential);
             Marshal.ReleaseComObject(provider);
         }
 
         Marshal.ReleaseComObject(factory);
-        Thread.Sleep(9000); // let the "Try again" workers finish before the process ends
+        Pump(12000); // let the "Try again" workers finish and the popups fade out before the process ends
+        Check("popups closed themselves", FindWindowW("IrisAuraFaceScanPopup", null) == 0);
         Console.WriteLine(failures == 0 ? "All provider checks passed." : $"{failures} provider check(s) failed.");
         return failures == 0 ? 0 : 1;
     }
 
     [DllImport("gdi32.dll")]
     private static extern bool DeleteObject(nint handle);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern nint FindWindowW(string className, string? windowName);
+
+    [DllImport("user32.dll")]
+    private static extern bool PeekMessageW(out Msg message, nint window, uint min, uint max, uint remove);
+
+    [DllImport("user32.dll")]
+    private static extern bool TranslateMessage(in Msg message);
+
+    [DllImport("user32.dll")]
+    private static extern nint DispatchMessageW(in Msg message);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Msg
+    {
+        public nint Window;
+        public uint Message;
+        public nint WParam;
+        public nint LParam;
+        public uint Time;
+        public int X;
+        public int Y;
+        public uint Private;
+    }
+
+    /// <summary>Processes window messages (timers) for <paramref name="milliseconds"/>.</summary>
+    private static void Pump(int milliseconds)
+    {
+        var until = Environment.TickCount64 + milliseconds;
+        while (Environment.TickCount64 < until)
+        {
+            while (PeekMessageW(out var message, 0, 0, 0, 1 /* PM_REMOVE */))
+            {
+                TranslateMessage(message);
+                DispatchMessageW(message);
+            }
+
+            Thread.Sleep(10);
+        }
+    }
 
     [ComImport]
     [Guid("00000001-0000-0000-C000-000000000046")]
