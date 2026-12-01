@@ -35,8 +35,6 @@ public partial class IslandWindow : Window
     private const int TimerHotkeyId = 0x4942;
     private const int DrawerHotkeyId = 0x4943;
     private const double PrivacyDotGap = 7;
-    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(1000.0 / 30);
-    private static readonly TimeSpan FarPollInterval = TimeSpan.FromMilliseconds(100);
     private const double NearCursorMargin = 120;
     private static readonly TimeSpan FullscreenInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan MonitorFollowDelay = TimeSpan.FromMilliseconds(500);
@@ -71,6 +69,13 @@ public partial class IslandWindow : Window
     private double _shakeOffset;
     private bool _clickThrough = true;
     private bool _pollingSuspended;
+    private bool _asleep;                 // session locked or display off: no polling at all (battery)
+    private bool _locked;
+    private bool _displayOff;
+    private volatile bool _energySaver;   // Windows Energy saver on: slower far polling
+    private (int X, int Y) _lastCursor = (int.MinValue, int.MinValue);
+    private TimeSpan _cursorMovedAt;
+    private nint _displayNotification;
     private bool _focusMode;
     private nint _focusReturnWindow;
     private bool _hidden;
@@ -110,7 +115,7 @@ public partial class IslandWindow : Window
         ApplyGlass();
         ApplyGeometry();
 
-        _pollTimer = new DispatcherTimer(DispatcherPriority.Input, Dispatcher) { Interval = PollInterval };
+        _pollTimer = new DispatcherTimer(DispatcherPriority.Input, Dispatcher) { Interval = PollRules.Near };
         _pollTimer.Tick += (_, _) => Poll();
         _fullscreenTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = FullscreenInterval };
         _fullscreenTimer.Tick += (_, _) => EvaluateFullscreen();
@@ -267,6 +272,20 @@ public partial class IslandWindow : Window
 
         Reposition();
 
+        // Battery: stop polling while the session is locked or the display is off (documented notifications).
+        WTSRegisterSessionNotification(_hwnd, NOTIFY_FOR_THIS_SESSION);
+        var displayState = GUID_CONSOLE_DISPLAY_STATE;
+        _displayNotification = RegisterPowerSettingNotification(_hwnd, ref displayState, DEVICE_NOTIFY_WINDOW_HANDLE);
+        try
+        {
+            _energySaver = Windows.System.Power.PowerManager.EnergySaverStatus == Windows.System.Power.EnergySaverStatus.On;
+            Windows.System.Power.PowerManager.EnergySaverStatusChanged += OnEnergySaverChanged;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            _energySaver = false;
+        }
+
         HotkeyRegistered = RegisterHotKey(_hwnd, FocusHotkeyId, _options.FocusHotkeyModifiers | MOD_NOREPEAT, _options.FocusHotkeyKey);
         if (!HotkeyRegistered)
         {
@@ -299,6 +318,25 @@ public partial class IslandWindow : Window
     {
         _pollTimer.Stop();
         _fullscreenTimer.Stop();
+        try
+        {
+            Windows.System.Power.PowerManager.EnergySaverStatusChanged -= OnEnergySaverChanged;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+        }
+
+        if (_hwnd != 0)
+        {
+            WTSUnRegisterSessionNotification(_hwnd);
+        }
+
+        if (_displayNotification != 0)
+        {
+            UnregisterPowerSettingNotification(_displayNotification);
+            _displayNotification = 0;
+        }
+
         if (_renderingHooked)
         {
             CompositionTarget.Rendering -= OnRendering;
@@ -340,6 +378,21 @@ public partial class IslandWindow : Window
     {
         switch (msg)
         {
+            case WM_WTSSESSION_CHANGE when (int)wParam is WTS_SESSION_LOCK or WTS_SESSION_UNLOCK:
+                _locked = (int)wParam == WTS_SESSION_LOCK;
+                UpdateAsleep();
+                break;
+
+            case WM_POWERBROADCAST when (int)wParam == PBT_POWERSETTINGCHANGE && lParam != 0:
+                var setting = System.Runtime.InteropServices.Marshal.PtrToStructure<POWERBROADCAST_SETTING>(lParam);
+                if (setting.PowerSetting == GUID_CONSOLE_DISPLAY_STATE)
+                {
+                    _displayOff = setting.Data == 0; // 0 off, 1 on, 2 dimmed
+                    UpdateAsleep();
+                }
+
+                break;
+
             case WM_MOUSEACTIVATE when !_focusMode:
                 handled = true;
                 return MA_NOACTIVATE;
@@ -600,11 +653,18 @@ public partial class IslandWindow : Window
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var point = PlacementCalculator.ScreenToWindowDip(window, scale, x, y);
 
-        // Adaptive polling: 30 Hz near the Island (hover must feel instant), 10 Hz when the cursor is far away.
+        // Adaptive polling (PollRules): 30 Hz near the Island, 10 Hz far away, 4 Hz once the cursor is still or while
+        // Energy saver is on.
         var margin = (int)(NearCursorMargin * scale);
         var near = _focusMode || _hover.IsExpanded
             || (x >= window.Left - margin && x < window.Right + margin && y >= window.Top - margin && y < window.Bottom + margin);
-        var interval = near ? PollInterval : FarPollInterval;
+        if ((x, y) != _lastCursor)
+        {
+            _lastCursor = (x, y);
+            _cursorMovedAt = now;
+        }
+
+        var interval = PollRules.Interval(near, now - _cursorMovedAt, _energySaver);
         if (_pollTimer.Interval != interval)
         {
             _pollTimer.Interval = interval;
@@ -637,6 +697,42 @@ public partial class IslandWindow : Window
 
     /// <summary>Idle, auto-hide on, cursor not on the Island and not in keyboard focus mode: show only the lip.</summary>
     private bool IsIdleLip => _options.AutoHideWhenIdle && !_hover.IsInside && !_hover.IsPinned && !_focusMode;
+
+    private void OnEnergySaverChanged(object? sender, object e)
+    {
+        try
+        {
+            _energySaver = Windows.System.Power.PowerManager.EnergySaverStatus == Windows.System.Power.EnergySaverStatus.On;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            _energySaver = false;
+        }
+    }
+
+    /// <summary>Locked or display off: stop the cursor and full-screen timers until the user is back (battery).</summary>
+    private void UpdateAsleep()
+    {
+        var asleep = _locked || _displayOff;
+        if (asleep == _asleep)
+        {
+            return;
+        }
+
+        _asleep = asleep;
+        if (asleep)
+        {
+            _pollTimer.Stop();
+            _fullscreenTimer.Stop();
+        }
+        else
+        {
+            _cursorMovedAt = _clock.Elapsed;
+            _pollTimer.Start();
+            _fullscreenTimer.Start();
+            EvaluateFullscreen();
+        }
+    }
 
     private void SetClickThrough(bool clickThrough)
     {
@@ -1146,7 +1242,8 @@ public partial class IslandWindow : Window
     private void CheckRightEdge(int x, int y, TimeSpan now)
     {
         var atEdge = false;
-        if (_options.NotificationEdge && !_fullscreenHidden && !_userHidden && x != int.MinValue)
+        if (_options.NotificationEdge && !_fullscreenHidden && !_userHidden && x != int.MinValue
+            && MonitorFromPoint(new POINT { X = x + 2, Y = y }, MONITOR_DEFAULTTONULL) == 0) // cheap: nothing to the right
         {
             var monitor = Win32Shell.MonitorAt(x, y);
             var b = monitor.Bounds;
