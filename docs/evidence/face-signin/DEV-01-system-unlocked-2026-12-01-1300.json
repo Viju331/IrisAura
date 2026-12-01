@@ -1,0 +1,90 @@
+{
+  "tool": "IrisAura.Tools cameras",
+  "label": "system-unlocked",
+  "timestamp": "2026-12-01T13:03:02.0419716\u002B05:30",
+  "context": {
+    "elevated": true,
+    "localSystem": true,
+    "sessionId": 0,
+    "inputDesktop": null,
+    "processArchitecture": "X64"
+  },
+  "device": {
+    "manufacturer": "HP",
+    "model": "HP Laptop 15s-gr0xxx",
+    "windowsBuild": "26300.10075",
+    "windowsVersion": "26H2",
+    "edition": "CoreSingleLanguage",
+    "architecture": "X64"
+  },
+  "windowsHello": {
+    "keyCredentialSupported": false,
+    "faceSensors": [],
+    "enhancedSignInSecurity": {
+      "secureBiometricsEnabled": null
+    }
+  },
+  "cameraPrivacy": {
+    "deviceWide": "Allow",
+    "user": null,
+    "desktopApps": null,
+    "policyLetAppsAccessCamera": null
+  },
+  "cameraInUseByAnotherProcess": false,
+  "drivers": [
+    {
+      "Name": "HP TrueVision HD Camera",
+      "vidPid": "04F2:B6F1",
+      "driverVersion": "10.0.26100.10068",
+      "driverDate": "2006-06-21"
+    }
+  ],
+  "cameras": [
+    {
+      "Name": "HP TrueVision HD Camera",
+      "VidPid": "04F2:B6F1",
+      "Panel": "Front",
+      "IsBuiltIn": true,
+      "IsVirtual": false,
+      "sources": [
+        {
+          "kind": "Color",
+          "StreamType": "VideoRecord"
+        }
+      ],
+      "probes": [
+        {
+          "Kind": 0,
+          "SharingMode": "Exclusive",
+          "Opened": true,
+          "Frames": 88,
+          "FirstFrameMs": 294,
+          "Width": 640,
+          "Height": 360,
+          "Subtype": "YUY2",
+          "LitFrames": 88,
+          "MeanLevelMin": 35.3,
+          "MeanLevelMax": 127.1,
+          "Error": null,
+          "ReceivedFrames": true
+        },
+        {
+          "Kind": 0,
+          "SharingMode": "SharedReadOnly",
+          "Opened": true,
+          "Frames": 89,
+          "FirstFrameMs": 227,
+          "Width": 640,
+          "Height": 360,
+          "Subtype": "YUY2",
+          "LitFrames": 89,
+          "MeanLevelMin": 120.6,
+          "MeanLevelMax": 122,
+          "Error": null,
+          "ReceivedFrames": true
+        }
+      ]
+    }
+  ],
+  "tier": "T3ColorOnly"
+}

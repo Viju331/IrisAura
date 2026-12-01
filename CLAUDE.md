@@ -3,6 +3,7 @@
 - The source of truth is docs/BLUEPRINT.md. Work ONLY on the exact phase I name. Do not infer permission to proceed to later phases.
 - Before coding: restate scope, acceptance criteria, assumptions, risks, and files to create/modify. Ask for approval if scope or a security boundary changes. Implement tests and evidence.
 - NEVER register or enable the custom credential provider on the developer's primary machine. Provider work is restricted to a disposable VM or explicitly approved spare test device with a recovery plan.
+  - Owner exception (2026-12-01, ADR 0019): DEV-01 may be used for IrisAura face sign-in, only after the LocalSystem camera test passes and the recovery kit in docs/FACE_SIGNIN.md is complete. The provider adds one tile, never filters or hides other providers, and fails closed; password, PIN and every other sign-in option stay available. Uninstall is one command.
 - NEVER log passwords, face images, embeddings, biometric scores linked to a person, or notification contents. NEVER add input injection, keystroke simulation, undocumented API hooks, or security bypasses.
 - No camera/ML/network code inside the C++ credential provider DLL. No exception may cross a COM boundary. Keep the provider minimal and fail closed.
 - Ask before adding any NuGet package or model not listed in BLUEPRINT §4/§13. Pin every package version in Directory.Packages.props.
@@ -15,7 +16,9 @@
 - After each phase: run tests, capture reproducible evidence, update docs/PROGRESS.md, docs/KNOWN_ISSUES.md and docs/HARDWARE_MATRIX.md where relevant. Never report an untested feature as complete.
 - Never claim biometric FAR/APCER/BPCER, spoof resistance, ESS compatibility, or camera support from mock tests or small convenience datasets.
 - Phase 0B camera access and Phase 0C Credential Provider feasibility are mandatory gates. Do not bypass a failed gate.
+  - The owner reopened the custom sign-in track on 2026-12-01 (ADR 0019), accepting that an RGB-only camera can be fooled by a photo. Each stage still stops if its feasibility test fails.
 - Do not store Windows passwords unless the user explicitly approves the isolated lab-vault experiment after reviewing its threat model. Never add password-vault code to IrisAura Island or IrisAura Face Lab.
+  - Approved by the owner on 2026-12-01 for DEV-01 (ADR 0019): the password is sealed with a TPM machine key, readable only by the LocalSystem face service, and lives only in the face sign-in components.
 - Prefer Windows Hello for production sign-in. The custom sign-in track is experimental and may be cancelled.
 - Do not silently add telemetry, cloud processing, analytics, crash uploads, or network calls.
 - Every third-party model, package, project, font, icon, and asset needs a recorded licence and redistribution review.
