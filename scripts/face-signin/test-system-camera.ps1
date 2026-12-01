@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    Face sign-in feasibility test (ADR 0019, stage 1): can a LocalSystem process — what the IrisAura face service would
-    be — open the camera, both with the PC unlocked and while it is locked?
+    Face sign-in feasibility test (ADR 0019, stage 1): can a LocalSystem process - what the IrisAura face service would
+    be - open the camera, both with the PC unlocked and while it is locked?
 
 .DESCRIPTION
     Runs the existing Phase 0B probe (IrisAura.Tools cameras --probe; frames are never stored, only counts, size,

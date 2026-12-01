@@ -1,20 +1,20 @@
 <#
 .SYNOPSIS
-    Install / upgrade / uninstall test of the IrisAura Island MSI on this machine (BLUEPRINT §10 Phase 5 Release 1 gate,
-    §9 Phase 9 "clean install, upgrade, uninstall"; ADR 0010).
+    Install / upgrade / uninstall test of the IrisAura Island MSI on this machine (BLUEPRINT section 10 Phase 5 Release 1 gate,
+    section 9 Phase 9 "clean install, upgrade, uninstall"; ADR 0010).
 
 .DESCRIPTION
     Needs two releases from scripts/build-release.ps1 (e.g. 1.0.0 and 1.0.1). Each msiexec step asks for administrator
     approval (UAC); everything else runs as the current user. Steps:
-      1. install OLD → files, signatures, Start menu, sign-in start, PATH, ARP entry; no Face component, service or
+      1. install OLD -> files, signatures, Start menu, sign-in start, PATH, ARP entry; no Face component, service or
          credential provider; the installed Island starts and serves the SDK; offline update check of NEW passes and
          tampered files are rejected;
-      2. upgrade to NEW while the Island runs → one ARP entry at NEW, files at NEW, Island running again
+      2. upgrade to NEW while the Island runs -> one ARP entry at NEW, files at NEW, Island running again
          (Restart Manager), no reboot needed;
-      3. rollback: install OLD over NEW (Phase 9, ADR 0014) → one entry at OLD, Island running, user settings unchanged;
-      4. repair (msiexec /fa) → succeeds, Island still running;
-      5. uninstall OLD → everything removed; OLD keeps per-user data (%LocalAppData%\IrisAura);
-      6. full uninstall of NEW (1.2.0 or later, ADR 0016): install NEW, run it, uninstall it → this user's Island files
+      3. rollback: install OLD over NEW (Phase 9, ADR 0014) -> one entry at OLD, Island running, user settings unchanged;
+      4. repair (msiexec /fa) -> succeeds, Island still running;
+      5. uninstall OLD -> everything removed; OLD keeps per-user data (%LocalAppData%\IrisAura);
+      6. full uninstall of NEW (1.2.0 or later, ADR 0016): install NEW, run it, uninstall it -> this user's Island files
          (settings, state, timer, tray list, Island logs, crash reports) and the notification identity package are
          removed; IrisAura Face Lab's Face and FaceLab folders are untouched. The user's Island files are backed up
          before this step and restored afterwards.

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Regenerates docs/DEPENDENCIES.md: SDK, every NuGet package (direct and transitive) per project,
-    and the model inventory (BLUEPRINT §10 Phase 0A, §13).
+    and the model inventory (BLUEPRINT section 10 Phase 0A, section 13).
 
 .DESCRIPTION
     Run after any package or model change, then review THIRD_PARTY_NOTICES.md.
@@ -61,7 +61,7 @@ try {
             }
         }
     }
-    if ($count -eq 0) { $lines.Add('| — | — | (none) | | | |') }
+    if ($count -eq 0) { $lines.Add('| - | - | (none) | | | |') }
 
     $lines.Add('')
     $lines.Add('## Models')

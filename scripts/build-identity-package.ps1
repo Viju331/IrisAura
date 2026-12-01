@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds and signs the IrisAura Island sparse identity package (BLUEPRINT §8.6.9; ADR 0015).
+    Builds and signs the IrisAura Island sparse identity package (BLUEPRINT section 8.6.9; ADR 0015).
 
 .DESCRIPTION
     1. Stamps packaging/IslandIdentity/AppxManifest.xml with -Version and -Publisher.
@@ -9,7 +9,7 @@
     3. Packs IrisAura.Island.Identity.msix with makeappx (/nv: a sparse package has no files of the app inside it).
     4. Signs it with signtool (SHA-256) using the certificate whose subject equals -Publisher.
 
-    The signed package goes next to IrisAura.Island.exe; the Island registers it per user (Settings → Notifications).
+    The signed package goes next to IrisAura.Island.exe; the Island registers it per user (Settings -> Notifications).
     A development-signed package installs only where the development certificate is trusted
     (scripts/new-dev-cert.ps1 -TrustOnThisMachine).
 

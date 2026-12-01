@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Creates a self-signed DEVELOPMENT code-signing certificate for IrisAura (BLUEPRINT §8.6.9, §12.4).
+    Creates a self-signed DEVELOPMENT code-signing certificate for IrisAura (BLUEPRINT section 8.6.9, section 12.4).
 
 .DESCRIPTION
     Used to sign the sparse identity package and test builds on TEST MACHINES ONLY.

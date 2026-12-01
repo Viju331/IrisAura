@@ -29,7 +29,7 @@ $dllSource = Join-Path $root 'artifacts\native\x64\Release\IrisAura.Face.Credent
 $taskName = 'IrisAura Face Sign-in'
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-if (-not $isAdmin) { throw 'Run this from an administrator PowerShell (right-click Terminal → Run as administrator).' }
+if (-not $isAdmin) { throw 'Run this from an administrator PowerShell (right-click Terminal -> Run as administrator).' }
 
 function Confirm([string] $question) {
     $answer = Read-Host "$question [y/N]"
@@ -63,7 +63,7 @@ if (-not $SkipRecoveryKit) {
         Confirm 'Continue without a new restore point?'
     }
 
-    Confirm 'Have you read the emergency steps in docs/FACE_SIGNIN.md (Windows Recovery → Command Prompt)?'
+    Confirm 'Have you read the emergency steps in docs/FACE_SIGNIN.md (Windows Recovery -> Command Prompt)?'
 }
 
 Write-Host "`n== 2. Build and check ==" -ForegroundColor Cyan

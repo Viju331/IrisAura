@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Builds a signed IrisAura Island release: self-contained app + CLI, Authenticode-signed binaries, per-machine MSI,
-    SHA-256 sums, and a signed update manifest (BLUEPRINT §12, Release 1; ADR 0010).
+    SHA-256 sums, and a signed update manifest (BLUEPRINT section 12, Release 1; ADR 0010).
 
 .DESCRIPTION
     1. Publishes IrisAura.Island (self-contained win-x64, ReadyToRun) and irisaura-island (single file) into

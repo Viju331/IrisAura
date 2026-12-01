@@ -42,6 +42,15 @@ try {
     $ciArgs = @()
     if ($Locked) { $ciArgs = @('-p:ContinuousIntegrationBuild=true') }
 
+    # Windows PowerShell 5.1 reads BOM-less files as ANSI: a non-ASCII character (an arrow or dash) can turn into a quote
+    # and break a script (owner report 2026-12-01). Keep every script plain ASCII.
+    Invoke-Step 'Scripts are ASCII' {
+        $bad = Get-ChildItem (Join-Path $root 'scripts') -Recurse -Filter *.ps1 |
+            Where-Object { [IO.File]::ReadAllBytes($_.FullName) | Where-Object { $_ -gt 127 } | Select-Object -First 1 }
+        foreach ($file in $bad) { Write-Host "  non-ASCII characters in $($file.FullName)" }
+        $global:LASTEXITCODE = if ($bad) { 1 } else { 0 }
+    }
+
     # THREAT_MODEL T-12: every model must be listed in SHA256SUMS with a matching hash, and its hash must appear in a
     # reviewed licence record in models/LICENSES/. The app checks the hashes again when it loads a model.
     Invoke-Step 'Model hashes + licences' {

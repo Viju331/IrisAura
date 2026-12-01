@@ -8,6 +8,7 @@ using IrisAura.Face.SignIn;
 //   setup                     enrol your face and store your Windows password (administrator terminal)
 //   status | test | remove    show state, try a face check now, erase face and password
 
+Console.OutputEncoding = Encoding.UTF8; // bullets and arrows show correctly in Windows PowerShell
 var command = args.Length > 0 ? args[0].ToLowerInvariant() : "help";
 if (command == "serve")
 {

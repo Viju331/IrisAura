@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Writes a CycloneDX 1.5 SBOM (JSON) for the IrisAura Island release (BLUEPRINT §9 Phase 9 "SBOM"; Release 1 checklist).
+    Writes a CycloneDX 1.5 SBOM (JSON) for the IrisAura Island release (BLUEPRINT section 9 Phase 9 "SBOM"; Release 1 checklist).
 
 .DESCRIPTION
     Components: every NuGet package resolved for the shipped projects (from their packages.lock.json, win-x64 target),

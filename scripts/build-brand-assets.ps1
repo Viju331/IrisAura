@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Generates IrisAura icon and art sizes from assets/brand (BLUEPRINT §0.6).
+    Generates IrisAura icon and art sizes from assets/brand (BLUEPRINT section 0.6).
 
 .DESCRIPTION
     Reads the original logos and the source SVGs in assets/brand/source and writes everything to
@@ -77,7 +77,7 @@ foreach ($s in 16, 20, 24, 32) {
 }
 Invoke-Magick @trayPngs (Join-Path $out 'tray.ico')
 
-# Sparse package logos (identity packages still need them; BLUEPRINT §8.6.9)
+# Sparse package logos (identity packages still need them; BLUEPRINT section 8.6.9)
 $pkg = Join-Path $out 'package'
 New-FromSvg $mark 44 (Join-Path $pkg 'Square44x44Logo.png')
 foreach ($s in 16, 24, 32, 48, 256) {

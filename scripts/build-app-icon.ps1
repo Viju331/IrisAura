@@ -5,9 +5,9 @@
 
 .DESCRIPTION
     Reads the original logo (never changes it) and writes a multi-size .ico with PNG frames:
-      16, 20, 24, 32, 40  — a tight square crop around the iris and face mark, so it stays readable when small;
-      48, 64, 128, 256    — a wider square crop that keeps the Aura ribbons.
-    Both crops sit on the logo's own black background (dark-background-only rule, BLUEPRINT §0.3).
+      16, 20, 24, 32, 40  - a tight square crop around the iris and face mark, so it stays readable when small;
+      48, 64, 128, 256    - a wider square crop that keeps the Aura ribbons.
+    Both crops sit on the logo's own black background (dark-background-only rule, BLUEPRINT section 0.3).
     The full pipeline with the simplified mark (scripts/build-brand-assets.ps1, ImageMagick) replaces this icon
     when that tool is available and the owner approves the simplified mark (KI-003).
 
@@ -26,7 +26,7 @@ Add-Type -AssemblyName System.Drawing
 
 $logo = [Drawing.Image]::FromFile((Join-Path $root 'assets\brand\irisaura-logo.png'))
 try {
-    # Iris centre of the 1536 × 1024 logo, measured on the original.
+    # Iris centre of the 1536 x 1024 logo, measured on the original.
     $cx = [int]($logo.Width * 0.5); $cy = [int]($logo.Height * 0.46)
     $tight = [int]($logo.Height * 0.56)
     $wide = $logo.Height

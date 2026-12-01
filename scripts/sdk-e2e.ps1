@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    End-to-end check of the IrisAura Island Activity SDK against a running, development-signed Island (BLUEPRINT §10 Phase 5).
+    End-to-end check of the IrisAura Island Activity SDK against a running, development-signed Island (BLUEPRINT section 10 Phase 5).
 
 .DESCRIPTION
     1. Uses (or creates) the development certificate from scripts/new-dev-cert.ps1 in Cert:\CurrentUser\My.
