@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- IrisAura face sign-in (ADR 0019; owner exception for DEV-01). One program:
+         serve   the LocalSystem face service (started by a SYSTEM scheduled task): camera, face match, sealed password
+         setup / status / test / remove   administrator commands for the owner.
+       The credential provider DLL (native/IrisAura.Face.CredentialProvider) only talks to this service over a
+       SYSTEM-only pipe; it has no camera or ML code. Never referenced by IrisAura Island or Face Lab. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>IrisAura.Face.SignIn</AssemblyName>
+    <RootNamespace>IrisAura.Face.SignIn</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="IrisAura.Face.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IrisAura.Face.Camera\IrisAura.Face.Camera.csproj" />
+    <ProjectReference Include="..\IrisAura.Face.Vision\IrisAura.Face.Vision.csproj" />
+    <ProjectReference Include="..\IrisAura.Face.Core\IrisAura.Face.Core.csproj" />
+    <ProjectReference Include="..\IrisAura.Face.Security\IrisAura.Face.Security.csproj" />
+  </ItemGroup>
+</Project>

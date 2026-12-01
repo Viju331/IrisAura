@@ -1,25 +1,14 @@
-# IrisAura.Face.CredentialProvider — inert skeleton
+# IrisAura.Face.CredentialProvider — face sign-in tile (ADR 0019)
 
-**Status: Phase 0A skeleton. Not a credential provider.**
+**Status:** owner exception for DEV-01 (2026-12-01). One "IrisAura Face" tile for logon and unlock.
 
-This project builds a DLL with no COM classes and no registration entry points, for x64 and ARM64.
-It only proves that the native toolchain works. It cannot be registered with Windows.
+- Talks only to the LocalSystem IrisAura face service over the SYSTEM-only pipe `\.\pipe\IrisAura.Face.SignIn`;
+  **no camera, ML, network or UI-framework code** in this DLL.
+- No exception crosses a COM boundary; every failure path fails closed (status line, no credential).
+- Never filters, hides or disables other credential providers. Kill switch:
+  `HKLM\SOFTWARE\IrisAura\FaceSignIn\Disabled = 1`.
+- No `DllRegisterServer`: only `scripts/face-signin/install.ps1` registers it; `uninstall.ps1` removes it.
+- Check outside LogonUI before installing: `IrisAura.Tools face provider-check --dll <path>`.
+- Static CRT (`/MT`); x64 built; ARM64 needs the MSVC ARM64 tools (KI-010).
 
-Rules (BLUEPRINT §3, §7.9, §9.2, §10):
-
-- Real provider code is written **only after the Phase 0C gate**, starting from Microsoft's
-  `Windows-classic-samples/Samples/CredentialProvider` sample.
-- Register and test it **only in a disposable VM** with checkpoints, never on a primary machine.
-- No camera, ML, network or UI framework code in this DLL. No exception may cross a COM boundary.
-  Every failure path fails closed and leaves the built-in Windows providers available.
-- Never filter, hide or disable other credential providers.
-- Build both x64 and ARM64; ARM64 LogonUI silently skips an x64 DLL.
-- Static CRT (`/MT`), so the DLL does not depend on the VC++ redistributable.
-
-Build (needs Visual Studio with the C++ desktop workload, x64 + ARM64 tools, Windows 11 SDK):
-
-```powershell
-./scripts/build.ps1            # builds native too when MSVC is found
-```
-
-Output: `artifacts/native/<Platform>/<Configuration>/IrisAura.Face.CredentialProvider.dll`.
+Build: `./scripts/build.ps1` → `artifacts/native/x64/Release/IrisAura.Face.CredentialProvider.dll`.

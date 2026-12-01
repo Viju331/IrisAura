@@ -52,6 +52,13 @@ if (args.ElementAtOrDefault(0) == "face" && args.ElementAtOrDefault(1) == "pad-b
     return await IrisAura.Tools.PadBench.RunAsync(args[datasetIndex + 1], threshold, outIndex >= 0 && outIndex + 1 < args.Length ? args[outIndex + 1] : null);
 }
 
+if (args.ElementAtOrDefault(0) == "face" && args.ElementAtOrDefault(1) == "provider-check")
+{
+    // ADR 0019: exercise the face sign-in credential provider DLL outside LogonUI, without registering it.
+    var dllIndex = Array.IndexOf(args, "--dll");
+    return IrisAura.Tools.ProviderCheck.Run(dllIndex >= 0 && dllIndex + 1 < args.Length ? args[dllIndex + 1] : Path.Combine("artifacts", "native", "x64", "Release", "IrisAura.Face.CredentialProvider.dll"));
+}
+
 if (args.ElementAtOrDefault(0) == "face" && args.ElementAtOrDefault(1) == "vault-check")
 {
     // Saves and loads a dummy gallery (random vector, not a face) under a throwaway key, then erases it: shows whether

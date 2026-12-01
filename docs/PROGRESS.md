@@ -837,3 +837,21 @@ Ethernet; hotspot with the number of connected devices.
 Also fixed: a notification change event that arrived during a running poll was dropped; polls now queue (the safety
 timer alone skips).
 
+---
+
+## Face sign-in (owner exception, ADR 0019) — 2026-12-01
+
+The owner reopened custom face sign-in for DEV-01 (any camera; password, PIN and other options always kept), approved
+storing the Microsoft account password TPM-encrypted, and chose to install directly on DEV-01 with a recovery kit.
+
+| Step | Result |
+|---|---|
+| CLAUDE.md exception recorded | ✅ three rules amended with conditions |
+| LocalSystem camera, unlocked | ✅ 88/89 frames (docs/evidence/face-signin/DEV-01-system-unlocked-*.json) |
+| LocalSystem camera, locked (Winlogon lock/unlock events bracket the probe) | ✅ 89/89 frames |
+| Account check | Microsoft account; passwordless sign-in on (owner to turn off before setup) |
+| Face service (`src/IrisAura.Face.SignIn`): SYSTEM task, TPM machine-key stores, pipes, enrol, verify, cooldown | ✅ built; 8 tests (protocol, limits) |
+| Credential provider DLL | ✅ built; `face provider-check` passes for logon and unlock; it first caught a fail-fast crash (recursive lock), fixed |
+| install.ps1 / uninstall.ps1 / docs/FACE_SIGNIN.md (emergency recovery) | ✅ written; not run |
+| Real sign-in on DEV-01 | ⏳ owner runs install.ps1 (KI-079) |
+

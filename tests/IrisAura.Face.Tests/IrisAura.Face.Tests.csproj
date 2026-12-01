@@ -21,5 +21,6 @@
     <ProjectReference Include="..\..\src\IrisAura.Face.Vision\IrisAura.Face.Vision.csproj" />
     <ProjectReference Include="..\..\src\IrisAura.Face.Core\IrisAura.Face.Core.csproj" />
     <ProjectReference Include="..\..\src\IrisAura.Face.Security\IrisAura.Face.Security.csproj" />
+    <ProjectReference Include="..\..\src\IrisAura.Face.SignIn\IrisAura.Face.SignIn.csproj" />
   </ItemGroup>
 </Project>

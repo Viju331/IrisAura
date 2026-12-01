@@ -206,6 +206,17 @@
           "IrisAura.Face.Core": "[1.0.0, )"
         }
       },
+      "irisaura.face.signin": {
+        "type": "Project",
+        "dependencies": {
+          "IrisAura.Face.Camera": "[1.0.0, )",
+          "IrisAura.Face.Core": "[1.0.0, )",
+          "IrisAura.Face.Security": "[1.0.0, )",
+          "IrisAura.Face.Vision": "[1.0.0, )",
+          "Serilog": "[4.4.0, )",
+          "Serilog.Sinks.File": "[7.0.0, )"
+        }
+      },
       "irisaura.face.vision": {
         "type": "Project",
         "dependencies": {
@@ -219,6 +230,21 @@
         "contentHash": "3O3isLjl6ChjMvzZMt3in+uUymFxQK5+vd1UuSShmbUjHezHXgcze6KF5NquC/uPuL/++0CpI7qUBRrf+g1ezg==",
         "dependencies": {
           "Microsoft.ML.OnnxRuntime.Managed": "1.32.0"
+        }
+      },
+      "Serilog": {
+        "type": "CentralTransitive",
+        "requested": "[4.4.0, )",
+        "resolved": "4.4.0",
+        "contentHash": "ZC6Le3rr4TVJJjS4KsQAesxeF1EhW9qcZmmG7eP5Y2G3+gTGkJEUXkq4+tZNPtyp05I0wWOxnIjwtxFweJsObw=="
+      },
+      "Serilog.Sinks.File": {
+        "type": "CentralTransitive",
+        "requested": "[7.0.0, )",
+        "resolved": "7.0.0",
+        "contentHash": "fKL7mXv7qaiNBUC71ssvn/dU0k9t0o45+qm2XgKAlSt19xF+ijjxyA3R6HmCgfKEKwfcfkwWjayuQtRueZFkYw==",
+        "dependencies": {
+          "Serilog": "4.2.0"
         }
       }
     },

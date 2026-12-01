@@ -34,18 +34,26 @@ public sealed class TemplateVault
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
 
     private readonly string _folder;
+    private readonly bool _machineKey;
     private readonly string _keyName;
     private readonly bool _tryTpm;
 
     /// <param name="folder">Storage folder (default <c>%LocalAppData%\IrisAura\Face</c>).</param>
     /// <param name="keyName">CNG key name (tests use their own).</param>
     /// <param name="tryTpm">Use the TPM when available (tests pass false).</param>
-    public TemplateVault(string? folder = null, string keyName = DefaultKeyName, bool tryTpm = true)
+    /// <param name="machineKey">
+    /// A machine key instead of a per-user key (ADR 0019: the LocalSystem face sign-in service). Machine keys are
+    /// usable by LocalSystem and administrators only.
+    /// </param>
+    public TemplateVault(string? folder = null, string keyName = DefaultKeyName, bool tryTpm = true, bool machineKey = false)
     {
         _folder = folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IrisAura", "Face");
         _keyName = keyName;
         _tryTpm = tryTpm;
+        _machineKey = machineKey;
     }
+
+    private CngKeyOpenOptions OpenOptions => _machineKey ? CngKeyOpenOptions.MachineKey : CngKeyOpenOptions.None;
 
     public string FilePath => Path.Combine(_folder, FileName);
 
@@ -113,12 +121,12 @@ public sealed class TemplateVault
             throw new VaultException($"Unsupported gallery file format {record.Format}.");
         }
 
-        if (!CngKey.Exists(_keyName, new CngProvider(record.Provider)))
+        if (!CngKey.Exists(_keyName, new CngProvider(record.Provider), OpenOptions))
         {
             throw new VaultException("The protection key is gone (erased or another device); enrol again.");
         }
 
-        using var rsa = new RSACng(CngKey.Open(_keyName, new CngProvider(record.Provider)));
+        using var rsa = new RSACng(CngKey.Open(_keyName, new CngProvider(record.Provider), OpenOptions));
         IsHardwareBacked = record.Provider == PlatformProvider;
         byte[]? dataKey = null;
         try
@@ -176,9 +184,9 @@ public sealed class TemplateVault
         {
             try
             {
-                if (CngKey.Exists(_keyName, new CngProvider(provider)))
+                if (CngKey.Exists(_keyName, new CngProvider(provider), OpenOptions))
                 {
-                    using var key = CngKey.Open(_keyName, new CngProvider(provider));
+                    using var key = CngKey.Open(_keyName, new CngProvider(provider), OpenOptions);
                     key.Delete();
                     keyDeleted = true;
                 }
@@ -216,7 +224,7 @@ public sealed class TemplateVault
             try
             {
                 var tpm = new CngProvider(PlatformProvider);
-                var key = CngKey.Exists(_keyName, tpm) ? CngKey.Open(_keyName, tpm) : Create(tpm);
+                var key = CngKey.Exists(_keyName, tpm, OpenOptions) ? CngKey.Open(_keyName, tpm, OpenOptions) : Create(tpm);
                 provider = PlatformProvider;
                 IsHardwareBacked = true;
                 return new RSACng(key);
@@ -228,7 +236,7 @@ public sealed class TemplateVault
         }
 
         var software = CngProvider.MicrosoftSoftwareKeyStorageProvider;
-        var softKey = CngKey.Exists(_keyName, software) ? CngKey.Open(_keyName, software) : Create(software);
+        var softKey = CngKey.Exists(_keyName, software, OpenOptions) ? CngKey.Open(_keyName, software, OpenOptions) : Create(software);
         provider = software.Provider;
         IsHardwareBacked = false;
         return new RSACng(softKey);
@@ -241,7 +249,7 @@ public sealed class TemplateVault
             Provider = provider,
             ExportPolicy = CngExportPolicies.None,
             KeyUsage = CngKeyUsages.Decryption,
-            KeyCreationOptions = CngKeyCreationOptions.None,
+            KeyCreationOptions = _machineKey ? CngKeyCreationOptions.MachineKey : CngKeyCreationOptions.None,
         };
         parameters.Parameters.Add(new CngProperty("Length", BitConverter.GetBytes(2048), CngPropertyOptions.None));
         return CngKey.Create(CngAlgorithm.Rsa, _keyName, parameters);
