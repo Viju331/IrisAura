@@ -14,6 +14,11 @@ internal static class ProviderCheck
     private static readonly Guid Clsid = new("34E8C82A-3C15-4890-83B3-A61819F96551");
     private static readonly Guid IidClassFactory = new("00000001-0000-0000-C000-000000000046");
     private static readonly Guid IidProvider = new("D27C3481-5A1C-45B2-8AAA-C20EBBE8229E");
+    private static readonly Guid IidCredential2 = new("FD672C54-40EA-4D6E-9B49-CFB1A7507BD7");
+    private static readonly Guid IidSetUserArray = new("095C1484-1C0C-4388-9C6D-500E61BF84BD");
+
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    private delegate int GetUserSidFn(nint self, out nint sid);
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate int DllGetClassObject(in Guid clsid, in Guid iid, out nint factory);
@@ -43,6 +48,14 @@ internal static class ProviderCheck
             var provider = (ICredentialProvider)Marshal.GetObjectForIUnknown(providerPtr);
             Marshal.Release(providerPtr);
             var name = scenario == 1 ? "logon" : "unlock";
+            var providerUnknown = Marshal.GetIUnknownForObject(provider);
+            Check($"{name}: V2 provider (ICredentialProviderSetUserArray)", Marshal.QueryInterface(providerUnknown, IidSetUserArray, out var setUsers) == 0);
+            if (setUsers != 0)
+            {
+                Marshal.Release(setUsers);
+            }
+
+            Marshal.Release(providerUnknown);
             Check($"{name}: credential UI scenario refused", provider.SetUsageScenario(4 /* CPUS_CREDUI */, 0) == unchecked((int)0x80004001));
             Check($"{name}: SetUsageScenario", provider.SetUsageScenario(scenario, 0) == 0);
             Check($"{name}: 4 fields", provider.GetFieldDescriptorCount(out var fields) == 0 && fields == 4, $"{fields}");
@@ -65,6 +78,19 @@ internal static class ProviderCheck
             Check($"{name}: GetCredentialAt(0)", provider.GetCredentialAt(0, out var credentialPtr) == 0 && credentialPtr != 0);
             var credential = (ICredentialProviderCredential)Marshal.GetObjectForIUnknown(credentialPtr);
             Marshal.Release(credentialPtr);
+            var unknown = Marshal.GetIUnknownForObject(credential);
+            Check($"{name}: per-user sign-in option (ICredentialProviderCredential2)", Marshal.QueryInterface(unknown, IidCredential2, out var credential2) == 0);
+            if (credential2 != 0)
+            {
+                // GetUserSid is slot 20 (IUnknown 3 + ICredentialProviderCredential 17).
+                var getSid = Marshal.GetDelegateForFunctionPointer<GetUserSidFn>(Marshal.ReadIntPtr(Marshal.ReadIntPtr(credential2), 20 * IntPtr.Size));
+                var hr = getSid(credential2, out var sidPtr);
+                Check($"{name}: GetUserSid answers", hr is 0 or 1, hr == 0 ? "tied to the enrolled user" : "no user recorded (own tile)");
+                Marshal.FreeCoTaskMem(sidPtr);
+                Marshal.Release(credential2);
+            }
+
+            Marshal.Release(unknown);
             Check($"{name}: label text", credential.GetStringValue(1, out var labelPtr) == 0 && Marshal.PtrToStringUni(labelPtr) == "IrisAura Face");
             Marshal.FreeCoTaskMem(labelPtr);
             Check($"{name}: tile bitmap", credential.GetBitmapValue(0, out var bitmap) == 0 && bitmap != 0);

@@ -28,7 +28,10 @@
    `remove` deletes files and keys. The password is checked with `LogonUserW` before it is stored.
 3. **Pipes**: `IrisAura.Face.SignIn` (SYSTEM only; LogonUI's provider asks `VERIFY`, gets `OK b64 b64 b64` or
    `NO reason`) and `IrisAura.Face.SignIn.Admin` (SYSTEM + Administrators: status, enrol, password, test, remove).
-4. **Credential provider** (`native/IrisAura.Face.CredentialProvider`, CLSID `{34E8C82A-3C15-4890-83B3-A61819F96551}`):
+4. **Credential provider** (since 2026-12-01 a V2 provider: `ICredentialProviderSetUserArray` +
+   `ICredentialProviderCredential2.GetUserSid`, so "IrisAura Face" is a sign-in option of the enrolled user's own
+   tile, offered as the default; the scan starts when the sign-in screen shows; the SID is stored in
+   `HKLM\SOFTWARE\IrisAura\FaceSignIn\UserSid`) (`native/IrisAura.Face.CredentialProvider`, CLSID `{34E8C82A-3C15-4890-83B3-A61819F96551}`):
    one "IrisAura Face" tile for logon and unlock (IrisAura's own bracket-face picture). It starts the check when the tile
    is shown, asks the service on a worker thread, and on a match asks LogonUI to auto-submit a
    `KERB_INTERACTIVE_UNLOCK_LOGON` (Negotiate) — signing in once. No camera/ML/network code; every method catches

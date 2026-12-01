@@ -37,7 +37,9 @@ void ModuleRelease() noexcept;
 class FaceProvider;
 
 // The single "IrisAura Face" tile.
-class FaceCredential final : public ICredentialProviderCredential
+// ICredentialProviderCredential2: the tile is a sign-in option of the enrolled user (like Windows Hello), not a
+// separate "other user" tile (owner request 2026-12-01).
+class FaceCredential final : public ICredentialProviderCredential2
 {
 public:
     explicit FaceCredential(FaceProvider* provider, CREDENTIAL_PROVIDER_USAGE_SCENARIO scenario) noexcept;
@@ -65,6 +67,9 @@ public:
     IFACEMETHODIMP CommandLinkClicked(DWORD fieldId) noexcept override;
     IFACEMETHODIMP GetSerialization(CREDENTIAL_PROVIDER_GET_SERIALIZATION_RESPONSE* response, CREDENTIAL_PROVIDER_CREDENTIAL_SERIALIZATION* serialization, PWSTR* statusText, CREDENTIAL_PROVIDER_STATUS_ICON* statusIcon) noexcept override;
     IFACEMETHODIMP ReportResult(NTSTATUS status, NTSTATUS subStatus, PWSTR* statusText, CREDENTIAL_PROVIDER_STATUS_ICON* statusIcon) noexcept override;
+
+    // ICredentialProviderCredential2
+    IFACEMETHODIMP GetUserSid(PWSTR* sid) noexcept override;
 
     // Whether a matched credential is waiting to be submitted.
     bool HasCredential() noexcept;
@@ -94,7 +99,7 @@ private:
     HWND _popup = nullptr;            // UI thread only
 };
 
-class FaceProvider final : public ICredentialProvider
+class FaceProvider final : public ICredentialProvider, public ICredentialProviderSetUserArray
 {
 public:
     FaceProvider() noexcept;
@@ -114,6 +119,12 @@ public:
     IFACEMETHODIMP GetCredentialCount(DWORD* count, DWORD* defaultIndex, BOOL* autoLogonWithDefault) noexcept override;
     IFACEMETHODIMP GetCredentialAt(DWORD index, ICredentialProviderCredential** credential) noexcept override;
 
+    // ICredentialProviderSetUserArray: LogonUI treats the provider as a V2 provider (per-user sign-in options).
+    IFACEMETHODIMP SetUserArray(ICredentialProviderUserArray* users) noexcept override;
+
+    // The enrolled user's SID from HKLM\SOFTWARE\IrisAura\FaceSignIn\UserSid, or empty.
+    const std::wstring& UserSid() const noexcept { return _userSid; }
+
     // Called from the credential's worker thread: ask LogonUI to re-read the tile (status, auto-submit).
     void NotifyChanged() noexcept;
 
@@ -126,4 +137,5 @@ private:
     UINT_PTR _context = 0;
     FaceCredential* _credential = nullptr;
     bool _enabled = false;
+    std::wstring _userSid;
 };

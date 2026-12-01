@@ -144,7 +144,7 @@
               </Grid.ColumnDefinitions>
               <TextBlock x:Name="AdminStatus" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Aura.Mist}" VerticalAlignment="Center" />
               <Button x:Name="CreateAdminButton" Grid.Column="1" Style="{StaticResource Secondary}" Padding="12,6" FontSize="12"
-                      Content="Create one…" Click="OnCreateAdmin" Visibility="Collapsed" />
+                      Content="Create one (optional)…" Click="OnCreateAdmin" Visibility="Collapsed" />
             </Grid>
             <Grid Margin="0,2,0,6">
               <Grid.ColumnDefinitions>

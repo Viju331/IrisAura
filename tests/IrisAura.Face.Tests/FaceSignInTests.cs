@@ -85,3 +85,24 @@ public sealed class FaceSignInInstallationTests
     public void The_tile_clsid_matches_the_native_provider() =>
         Installation.Clsid.Should().Be("{34E8C82A-3C15-4890-83B3-A61819F96551}");
 }
+
+/// <summary>Mapping the stored account to the local user (ADR 0019): Microsoft accounts map to their linked local user.</summary>
+public sealed class LocalAccountTests
+{
+    [Fact]
+    public void A_microsoft_account_maps_to_the_linked_local_user_not_its_cloud_sid()
+    {
+        using var cache = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\IdentityCRL\UserExtendedProperties");
+        var email = cache?.GetSubKeyNames().FirstOrDefault(n => n.Contains('@', StringComparison.Ordinal));
+        if (email is null)
+        {
+            return; // not a Microsoft-account PC: nothing to compare
+        }
+
+        LocalAccounts.SidFor("MicrosoftAccount", email).Should().Be(System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value);
+    }
+
+    [Fact]
+    public void A_local_account_maps_through_its_name() =>
+        LocalAccounts.SidFor(Environment.MachineName, "NoSuchUser_IrisAura_123").Should().BeNull();
+}

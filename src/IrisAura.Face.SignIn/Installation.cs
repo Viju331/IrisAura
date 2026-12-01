@@ -51,6 +51,7 @@ public static class Installation
         try
         {
             StopServices();
+            RecordUserSidFromCredential();
             var created = Schtasks($"/Create /TN \"{TaskName}\" /XML \"{xml}\" /F");
             return created == 0 ? Schtasks($"/Run /TN \"{TaskName}\"") : created;
         }
@@ -87,8 +88,11 @@ public static class Installation
         return 0;
     }
 
-    /// <summary>Registers the "IrisAura Face" tile for the DLL in <paramref name="folder"/> (administrator).</summary>
-    public static void RegisterTile(string folder)
+    /// <summary>
+    /// Registers the "IrisAura Face" tile for the DLL in <paramref name="folder"/> (administrator) and records the enrolled
+    /// user's SID, so the tile is a sign-in option of that user (selected by default, scan starts at once).
+    /// </summary>
+    public static void RegisterTile(string folder, string? userSid = null)
     {
         var dll = Path.Combine(folder, ProviderDll);
         if (!File.Exists(dll))
@@ -114,6 +118,43 @@ public static class Installation
 
         using var settings = Registry.LocalMachine.CreateSubKey(SettingsKey);
         settings.SetValue("Disabled", 0, RegistryValueKind.DWord);
+        if (!string.IsNullOrEmpty(userSid))
+        {
+            settings.SetValue("UserSid", userSid);
+        }
+    }
+
+    /// <summary>
+    /// For a setup made before the SID was recorded: as SYSTEM, read the stored account and resolve its SID (a Microsoft
+    /// account maps to the local user linked to it, LocalAccounts).
+    /// </summary>
+    public static void RecordUserSidFromCredential()
+    {
+        if (!IsTileRegistered())
+        {
+            return;
+        }
+
+        using var settings = Registry.LocalMachine.CreateSubKey(SettingsKey);
+        if (settings.GetValue("UserSid") is string { Length: > 0 })
+        {
+            return;
+        }
+
+        try
+        {
+            if (SignInStore.Credential().Load() is { } credential)
+            {
+                if (LocalAccounts.SidFor(credential.Domain, credential.User) is { } sid)
+                {
+                    settings.SetValue("UserSid", sid);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is System.Security.Principal.IdentityNotMappedException or System.Security.Cryptography.CryptographicException or IOException or SystemException)
+        {
+            // Unknown: the tile stays a separate tile until setup is run again.
+        }
     }
 
     public static bool IsTileRegistered()

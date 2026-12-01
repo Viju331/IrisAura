@@ -344,9 +344,9 @@ HRESULT FaceCredential::QueryInterface(REFIID riid, void** ppv) noexcept
         return E_POINTER;
     }
 
-    if (riid == IID_IUnknown || riid == IID_ICredentialProviderCredential)
+    if (riid == IID_IUnknown || riid == IID_ICredentialProviderCredential || riid == IID_ICredentialProviderCredential2)
     {
-        *ppv = static_cast<ICredentialProviderCredential*>(this);
+        *ppv = static_cast<ICredentialProviderCredential2*>(this);
         AddRef();
         return S_OK;
     }
@@ -554,6 +554,23 @@ HRESULT FaceCredential::ReportResult(NTSTATUS status, NTSTATUS, PWSTR* statusTex
     }
 
     return S_OK;
+}
+
+HRESULT FaceCredential::GetUserSid(PWSTR* sid) noexcept
+{
+    if (sid == nullptr)
+    {
+        return E_INVALIDARG;
+    }
+
+    *sid = nullptr;
+    const std::wstring& user = _provider->UserSid();
+    if (user.empty())
+    {
+        return S_FALSE; // not tied to a user: LogonUI shows it as its own tile
+    }
+
+    return Duplicate(user.c_str(), sid);
 }
 
 bool FaceCredential::HasCredential() noexcept
@@ -794,6 +811,13 @@ HRESULT FaceProvider::QueryInterface(REFIID riid, void** ppv) noexcept
         return S_OK;
     }
 
+    if (riid == IID_ICredentialProviderSetUserArray)
+    {
+        *ppv = static_cast<ICredentialProviderSetUserArray*>(this);
+        AddRef();
+        return S_OK;
+    }
+
     *ppv = nullptr;
     return E_NOINTERFACE;
 }
@@ -806,10 +830,65 @@ HRESULT FaceProvider::SetUsageScenario(CREDENTIAL_PROVIDER_USAGE_SCENARIO scenar
     }
 
     _enabled = !KillSwitchOn();
+    try
+    {
+        wchar_t sid[256]{};
+        DWORD size = sizeof(sid);
+        _userSid = ::RegGetValueW(HKEY_LOCAL_MACHINE, KillSwitchKey, L"UserSid", RRF_RT_REG_SZ, nullptr, sid, &size) == ERROR_SUCCESS ? sid : L"";
+    }
+    catch (...)
+    {
+        _userSid.clear();
+    }
+
     if (_enabled && _credential == nullptr)
     {
         _credential = new (std::nothrow) FaceCredential(this, scenario);
         _enabled = _credential != nullptr;
+    }
+
+    return S_OK;
+}
+
+HRESULT FaceProvider::SetUserArray(ICredentialProviderUserArray* users) noexcept
+{
+    // Keep the enrolled user's SID only if that user is on this sign-in screen; otherwise the tile stands alone.
+    if (users == nullptr || _userSid.empty())
+    {
+        return S_OK;
+    }
+
+    try
+    {
+        DWORD count = 0;
+        bool found = false;
+        if (SUCCEEDED(users->GetCount(&count)))
+        {
+            for (DWORD i = 0; i < count && !found; ++i)
+            {
+                ICredentialProviderUser* user = nullptr;
+                if (SUCCEEDED(users->GetAt(i, &user)) && user != nullptr)
+                {
+                    PWSTR sid = nullptr;
+                    if (SUCCEEDED(user->GetSid(&sid)) && sid != nullptr)
+                    {
+                        found = _wcsicmp(sid, _userSid.c_str()) == 0;
+                        ::CoTaskMemFree(sid);
+                    }
+
+                    user->Release();
+                }
+            }
+        }
+
+        if (!found)
+        {
+            _userSid.clear();
+        }
+    }
+    catch (...)
+    {
+        _userSid.clear();
     }
 
     return S_OK;
@@ -905,7 +984,9 @@ HRESULT FaceProvider::GetCredentialCount(DWORD* count, DWORD* defaultIndex, BOOL
 
     const bool ready = _enabled && _credential != nullptr && _credential->HasCredential();
     *count = _enabled && _credential != nullptr ? 1 : 0;
-    *defaultIndex = ready ? 0 : CREDENTIAL_PROVIDER_NO_DEFAULT;
+    // Tied to the enrolled user, face is offered as that user's default sign-in option, so the scan starts as soon as
+    // the sign-in screen shows (owner request 2026-12-01). The user can still pick PIN or password.
+    *defaultIndex = ready || (*count == 1 && !_userSid.empty()) ? 0 : CREDENTIAL_PROVIDER_NO_DEFAULT;
     *autoLogonWithDefault = ready ? TRUE : FALSE; // a recognised face signs in without a click
     return S_OK;
 }

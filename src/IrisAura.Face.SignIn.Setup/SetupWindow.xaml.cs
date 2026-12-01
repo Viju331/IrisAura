@@ -47,7 +47,7 @@ public partial class SetupWindow : Window
         var admins = RecoveryChecks.OtherAdministrators();
         AdminStatus.Text = admins.Count > 0
             ? $"✓ Second administrator: {string.Join(", ", admins)} (keep its password)."
-            : "Recommended: a second administrator account, your way back in if your own sign-in has a problem.";
+            : "Optional: a second administrator account is a spare way in if your own sign-in ever has a problem. Face sign-in does not need it.";
         CreateAdminButton.Visibility = admins.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
         var encrypted = RecoveryChecks.SystemDriveEncrypted();
         BitLockerStatus.Text = encrypted switch
@@ -139,7 +139,7 @@ public partial class SetupWindow : Window
             case Step.Test when _tested:
                 try
                 {
-                    Installation.RegisterTile(AppContext.BaseDirectory); // the lock-screen tile appears only now
+                    Installation.RegisterTile(AppContext.BaseDirectory, System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value); // the tile appears only now, as this user's sign-in option
                     Go(Step.Done);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
