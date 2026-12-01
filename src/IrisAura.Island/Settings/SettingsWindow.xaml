@@ -102,6 +102,7 @@
         <CheckBox x:Name="NotifyHide" Content="Hide what they say (show the app name only)" Checked="OnNotifyChanged" Unchecked="OnNotifyChanged" />
         <CheckBox x:Name="NotifyDuringQuiet" Content="Keep showing them while Windows Do not disturb is on" Checked="OnNotifyChanged" Unchecked="OnNotifyChanged" />
         <TextBlock Style="{StaticResource Note}" Text="To see notifications only on the Island: turn on Do not disturb in Windows (or turn off &quot;Show notification banners&quot; for each app) and tick the option above. Notifications still reach the Windows notification centre, where the Island reads them. Windows has no supported way for another app to hide its pop-ups. Notification text stays in memory and is never saved or logged." />
+        <TextBlock Style="{StaticResource Note}" Text="Missing an app? The Island shows every notification that goes through Windows. Some apps can draw their own pop-ups instead, and those never reach Windows or the Island. In Microsoft Teams, open Settings → Notifications and activity and set Notification style to Windows. Other apps with their own pop-ups usually have a similar &quot;Windows notifications&quot; option." />
         <WrapPanel>
           <Button Content="Open Windows notification settings" Click="OnWindowsNotificationSettings" />
         </WrapPanel>
