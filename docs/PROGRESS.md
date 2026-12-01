@@ -854,4 +854,7 @@ storing the Microsoft account password TPM-encrypted, and chose to install direc
 | Credential provider DLL | ✅ built; `face provider-check` passes for logon and unlock; it first caught a fail-fast crash (recursive lock), fixed |
 | install.ps1 / uninstall.ps1 / docs/FACE_SIGNIN.md (emergency recovery) | ✅ written; not run |
 | Real sign-in on DEV-01 | ⏳ owner runs install.ps1 (KI-079) |
+| Face-scan popup on the lock screen (scan ring → check) | ✅ built; seen outside LogonUI (docs/evidence/face-signin/scan-popup-scanning.png) |
+| "Set up face sign-in" window, opened by install.ps1 and from the Start menu | ✅ built; welcome step seen (docs/evidence/face-signin/setup-window-welcome.png) |
+| Scripts plain ASCII (Windows PowerShell 5.1 parse failure reported by the owner) | ✅ fixed; build step "Scripts are ASCII" |
 

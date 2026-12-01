@@ -39,7 +39,8 @@ Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction Silent
 Get-Process IrisAura.Face.SignIn -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 1
 
-Write-Host '4. Files'
+Write-Host '4. Start menu and files'
+Remove-Item (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\IrisAura Face Sign-in setup.lnk') -Force -ErrorAction SilentlyContinue
 Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $target -Recurse -Force -ErrorAction SilentlyContinue
 if (Test-Path $target) {

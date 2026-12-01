@@ -1,0 +1,191 @@
+<!--
+  "Set up face sign-in" (owner request 2026-12-01; ADR 0019). Five steps: welcome, face scan, account, test, done.
+  IrisAura's own look: Aura.Void background, the bracket-person face glyph, the Aura ring, brand tokens only.
+-->
+<Window x:Class="IrisAura.Face.SignIn.Setup.SetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Set up IrisAura face sign-in"
+        Width="540" Height="700" MinHeight="560" ResizeMode="CanResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Aura.Void}"
+        Foreground="{StaticResource Aura.Frost}"
+        FontFamily="{StaticResource Aura.Font.UI}"
+        FontSize="14">
+  <Window.Resources>
+    <Style x:Key="Primary" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Aura.Frost}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Padding" Value="22,10" />
+      <Setter Property="Margin" Value="8,0,0,0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bg" CornerRadius="20" Background="{StaticResource Aura.Ring}" Padding="{TemplateBinding Padding}"
+                    BorderThickness="2" BorderBrush="Transparent">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bg" Property="Opacity" Value="0.88" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bg" Property="BorderBrush" Value="{StaticResource Aura.Frost}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Bg" Property="Opacity" Value="0.35" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Secondary" TargetType="Button" BasedOn="{StaticResource Primary}">
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bg" CornerRadius="20" Background="{StaticResource Aura.Surface}" Padding="{TemplateBinding Padding}"
+                    BorderThickness="1.5" BorderBrush="{StaticResource Aura.Indigo}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bg" Property="Background" Value="{StaticResource Aura.Indigo}" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bg" Property="BorderBrush" Value="{StaticResource Aura.Cyan}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Body" TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{StaticResource Aura.Mist}" />
+      <Setter Property="LineHeight" Value="21" />
+      <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+    <Style x:Key="Field" TargetType="Control">
+      <Setter Property="Background" Value="{StaticResource Aura.Surface}" />
+      <Setter Property="Foreground" Value="{StaticResource Aura.Frost}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Aura.Indigo}" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+  </Window.Resources>
+
+  <Grid Margin="32,26,32,26">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- Header -->
+    <StackPanel>
+      <TextBlock x:Name="StepText" Text="Step 1 of 4" FontSize="12" Foreground="{StaticResource Aura.Mist}" />
+      <TextBlock x:Name="TitleText" Text="Set up face sign-in" FontSize="24" FontWeight="SemiBold" Margin="0,4,0,0"
+                 FontFamily="{StaticResource Aura.Font.Display}" />
+      <Border Height="2" Width="140" Margin="0,8,0,0" HorizontalAlignment="Left" Background="{StaticResource Aura.Ring}" />
+    </StackPanel>
+
+    <!-- Face mark (shared by the steps) + step content -->
+    <Grid Grid.Row="1" Margin="0,18,0,0">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <Grid x:Name="Mark" Width="128" Height="128" HorizontalAlignment="Center" Margin="0,0,0,16">
+        <Ellipse x:Name="Ring" StrokeThickness="4" Stroke="{StaticResource Aura.Ring}" Opacity="0.35" />
+        <Ellipse x:Name="Sweep" StrokeThickness="4" Stroke="{StaticResource Aura.Ring}" StrokeDashArray="9 100"
+                 StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
+          <Ellipse.RenderTransform>
+            <RotateTransform x:Name="SweepRotate" />
+          </Ellipse.RenderTransform>
+        </Ellipse>
+        <Viewbox Width="84" Height="84">
+          <Grid Width="24" Height="24">
+            <Path x:Name="Brackets" Data="{StaticResource Aura.Glyph.FaceBrackets}" Stroke="{StaticResource Aura.Frost}"
+                  StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Path x:Name="Person" Data="{StaticResource Aura.Glyph.FacePerson}" Fill="{StaticResource Aura.Frost}" />
+            <Path x:Name="CheckMark" Data="{StaticResource Aura.Glyph.Check}" Stroke="{StaticResource Aura.Cyan}"
+                  StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed" />
+          </Grid>
+        </Viewbox>
+      </Grid>
+
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,0,14">
+      <Grid>
+      <!-- Step 1: welcome -->
+      <StackPanel x:Name="WelcomePanel">
+        <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource Aura.Frost}" FontSize="15"
+                   Text="Unlock this PC by looking at the camera." />
+        <TextBlock Style="{StaticResource Body}"
+                   Text="• An IrisAura Face tile is added to the lock screen. Your password, PIN and every other sign-in option stay available; if your face is not recognised, nothing happens." />
+        <TextBlock Style="{StaticResource Body}"
+                   Text="• It works with this PC's normal camera. A normal camera can be fooled by a photo or video of you, so this is less secure than Windows Hello with an infrared camera." />
+        <TextBlock Style="{StaticResource Body}"
+                   Text="• Your face is stored as numbers (no pictures) and your Windows password is stored encrypted with this PC's security chip (TPM). Only the IrisAura face service can read them; this window can erase them." />
+      </StackPanel>
+
+      <!-- Step 2: face scan -->
+      <StackPanel x:Name="FacePanel" Visibility="Collapsed">
+        <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource Aura.Frost}" FontSize="15" HorizontalAlignment="Center"
+                   Text="Look at the camera" />
+        <TextBlock Style="{StaticResource Body}" TextAlignment="Center"
+                   Text="Sit in good light, keep your face in the middle, and turn your head slightly now and then." />
+        <ProgressBar x:Name="FaceProgress" Height="6" Minimum="0" Maximum="25" Margin="40,8,40,6"
+                     Foreground="{StaticResource Aura.Cyan}" Background="{StaticResource Aura.Surface}" BorderThickness="0" />
+        <TextBlock x:Name="FaceStatus" Style="{StaticResource Body}" TextAlignment="Center" />
+      </StackPanel>
+
+      <!-- Step 3: account -->
+      <StackPanel x:Name="AccountPanel" Visibility="Collapsed">
+        <TextBlock Style="{StaticResource Body}"
+                   Text="Windows needs your account password to sign you in when your face is recognised. Use the password of the account you sign in with (for a Microsoft account, its email and password)." />
+        <TextBlock Text="Account" FontSize="12" Foreground="{StaticResource Aura.Mist}" Margin="0,6,0,4" />
+        <TextBox x:Name="AccountBox" Style="{StaticResource Field}" AutomationProperties.Name="Account" />
+        <TextBlock Text="Password" FontSize="12" Foreground="{StaticResource Aura.Mist}" Margin="0,12,0,4" />
+        <PasswordBox x:Name="PasswordBox" Style="{StaticResource Field}" AutomationProperties.Name="Password" />
+        <TextBlock x:Name="AccountStatus" Style="{StaticResource Body}" Margin="0,12,0,0" />
+        <TextBlock Style="{StaticResource Body}" FontSize="12" Margin="0,4,0,0"
+                   Text="If Windows refuses a correct Microsoft account password, turn off 'Only allow Windows Hello sign-in for Microsoft accounts' in Settings → Accounts → Sign-in options." />
+      </StackPanel>
+
+      <!-- Step 4: test -->
+      <StackPanel x:Name="TestPanel" Visibility="Collapsed">
+        <TextBlock x:Name="TestTitle" Style="{StaticResource Body}" Foreground="{StaticResource Aura.Frost}" FontSize="15"
+                   HorizontalAlignment="Center" Text="Let's try it" />
+        <TextBlock x:Name="TestStatus" Style="{StaticResource Body}" TextAlignment="Center"
+                   Text="Choose Test and look at the camera." />
+      </StackPanel>
+
+      <!-- Done -->
+      <StackPanel x:Name="DonePanel" Visibility="Collapsed">
+        <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource Aura.Frost}" FontSize="15" HorizontalAlignment="Center"
+                   Text="Face sign-in is ready" />
+        <TextBlock Style="{StaticResource Body}" TextAlignment="Center"
+                   Text="Press Win+L to lock the PC, choose the IrisAura Face tile and look at the camera. Your PIN and password are still there." />
+        <TextBlock Style="{StaticResource Body}" TextAlignment="Center" FontSize="12"
+                   Text="Open 'IrisAura Face Sign-in setup' from the Start menu to scan again, change the password or erase everything." />
+      </StackPanel>
+      </Grid>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- Buttons -->
+    <Grid Grid.Row="2">
+      <Button x:Name="EraseButton" Style="{StaticResource Secondary}" Content="Erase face sign-in" HorizontalAlignment="Left"
+              Margin="0" Click="OnErase" Visibility="Collapsed" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="CancelButton" Style="{StaticResource Secondary}" Content="Cancel" Click="OnCancel" />
+        <Button x:Name="NextButton" Style="{StaticResource Primary}" Content="Get started" Click="OnNext" IsDefault="True" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>

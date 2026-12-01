@@ -35,10 +35,10 @@ if (!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInR
 
 return command switch
 {
-    "status" => await Client.PrintAsync("STATUS"),
-    "test" => await Client.TestAsync(),
-    "remove" => await Client.PrintAsync("REMOVE"),
-    "setup" => await Client.SetupAsync(args.Contains("--skip-password-check")),
+    "status" => await SignInAdminClient.PrintAsync("STATUS"),
+    "test" => await SignInAdminClient.TestAsync(),
+    "remove" => await SignInAdminClient.PrintAsync("REMOVE"),
+    "setup" => await SignInAdminClient.SetupAsync(args.Contains("--skip-password-check")),
     _ => Usage(),
 };
 
@@ -48,8 +48,8 @@ static int Usage()
     return 1;
 }
 
-/// <summary>Administrator commands: talk to the running service over the admin pipe.</summary>
-internal static class Client
+/// <summary>Administrator client of the face service (also used by the setup window).</summary>
+public static class SignInAdminClient
 {
     public static async Task<int> PrintAsync(string request)
     {
@@ -134,7 +134,7 @@ internal static class Client
     }
 
     /// <summary>The signed-in account: a Microsoft account's email from the user's identity cache, else the local name.</summary>
-    private static (string Domain, string User) SuggestAccount()
+    public static (string Domain, string User) SuggestAccount()
     {
         try
         {
@@ -178,7 +178,7 @@ internal static class Client
         }
     }
 
-    private static async Task<List<string>> SendAsync(string request, Action<string> onLine)
+    public static async Task<List<string>> SendAsync(string request, Action<string> onLine)
     {
         var lines = new List<string>();
         try

@@ -35,8 +35,11 @@ From an **administrator** PowerShell in `D:\IrisAura`:
 powershell -ExecutionPolicy Bypass -File .\scripts\face-signin\install.ps1
 ```
 
-It confirms the recovery kit, checks the sign-in DLL outside the sign-in screen, installs the service, enrols your face,
-asks for your password once, runs a live face test, and only then registers the tile.
+It confirms the recovery kit, checks the sign-in DLL outside the sign-in screen and installs the service. Then the
+**"Set up face sign-in"** window opens: *Welcome* → *Scan your face* (look at the camera until 25/25) → *Your Windows
+account* (email and password, checked by Windows) → *Test* (a check appears when you are recognised) → *All set*.
+Only after that does the installer register the tile and add **IrisAura Face Sign-in setup** to the Start menu (open it
+again to rescan, change the stored password after a password change, or erase everything).
 
 ## Use
 

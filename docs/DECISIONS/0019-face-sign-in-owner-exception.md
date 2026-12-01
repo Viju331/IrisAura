@@ -44,7 +44,12 @@
 6. **Pre-flight outside LogonUI**: `IrisAura.Tools face provider-check` loads the DLL in a normal process and calls the
    COM surface for both scenarios. It caught a fail-fast (recursive `std::mutex` lock → `std::terminate` in a `noexcept`
    method) that would have crashed the sign-in screen; fixed, and every lock is now inside a handler.
-7. **Install / remove**: `scripts/face-signin/install.ps1` (recovery kit confirmations, restore point, provider check,
+7. **Setup window** (owner request 2026-12-01, `src/IrisAura.Face.SignIn.Setup`): "Set up face sign-in" in IrisAura's
+   look — welcome (what it does, the photo risk, what is stored), face scan with progress, Windows account (email
+   pre-filled, password checked by Windows), live test with the face mark turning into a check, done. Runs as
+   administrator (the admin pipe), stores nothing itself. install.ps1 opens it after installing the service and registers
+   the tile only when it exits with success; a Start-menu entry "IrisAura Face Sign-in setup" reopens it.
+8. **Install / remove**: `scripts/face-signin/install.ps1` (recovery kit confirmations, restore point, provider check,
    service, setup, live face test, then — last — the tile registration); `uninstall.ps1` (tile first, then data, task,
    files). Emergency steps from Windows Recovery are in `docs/FACE_SIGNIN.md`.
 

@@ -10,8 +10,8 @@
       2. Publishes the face service (self-contained) and checks the sign-in DLL outside the sign-in screen
          (IrisAura.Tools face provider-check).
       3. Copies both to %ProgramFiles%\IrisAura\FaceSignIn and starts the "IrisAura Face Sign-in" SYSTEM task.
-      4. Setup: enrol your face and store your Windows password (TPM-encrypted).
-      5. Face test: you must be recognised.
+      4. Opens the "Set up face sign-in" window: welcome, face scan, account password (TPM-encrypted), live test.
+      5. Adds "IrisAura Face Sign-in setup" to the Start menu (run it again any time).
       6. Registers the "IrisAura Face" sign-in tile. Your password, PIN and every other option stay available.
     Undo everything with scripts/face-signin/uninstall.ps1.
 #>
@@ -69,6 +69,8 @@ if (-not $SkipRecoveryKit) {
 Write-Host "`n== 2. Build and check ==" -ForegroundColor Cyan
 dotnet publish (Join-Path $root 'src\IrisAura.Face.SignIn') -c Release -r win-x64 --self-contained -o $publish -v q --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Publishing the face service failed.' }
+dotnet publish (Join-Path $root 'src\IrisAura.Face.SignIn.Setup') -c Release -r win-x64 --self-contained -o $publish -v q --nologo
+if ($LASTEXITCODE -ne 0) { throw 'Publishing the setup window failed.' }
 if (-not (Test-Path $dllSource)) { throw "Build the sign-in DLL first: ./scripts/build.ps1 (needs Visual Studio C++). Missing: $dllSource" }
 dotnet build (Join-Path $root 'src\IrisAura.Tools') -c Release -v q --nologo | Out-Null
 $tools = Join-Path $root 'src\IrisAura.Tools\bin\Release\net10.0-windows10.0.19041.0\IrisAura.Tools.exe'
@@ -97,13 +99,20 @@ Start-Sleep -Seconds 3
 & $exe status
 if ($LASTEXITCODE -ne 0) { throw 'The face service did not start.' }
 
-Write-Host "`n== 4. Setup ==" -ForegroundColor Cyan
-& $exe setup
-if ($LASTEXITCODE -ne 0) { throw 'Setup did not finish. Nothing was registered; run install.ps1 again, or uninstall.ps1.' }
+Write-Host "`n== 4. Set up your face (a window opens) ==" -ForegroundColor Cyan
+$setupExe = Join-Path $target 'IrisAura.Face.SignIn.Setup.exe'
+$setup = Start-Process $setupExe -Wait -PassThru
+if ($setup.ExitCode -ne 0) { throw 'Setup was not finished (face, password and a successful test are all needed). The sign-in tile was NOT registered; run install.ps1 again, or uninstall.ps1.' }
 
-Write-Host "`n== 5. Face test ==" -ForegroundColor Cyan
-& $exe test
-if ($LASTEXITCODE -ne 0) { throw 'You were not recognised. The sign-in tile was NOT registered; improve the light and run install.ps1 again.' }
+Write-Host "`n== 5. Start menu ==" -ForegroundColor Cyan
+$shortcutPath = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\IrisAura Face Sign-in setup.lnk'
+$shell = New-Object -ComObject WScript.Shell
+$shortcut = $shell.CreateShortcut($shortcutPath)
+$shortcut.TargetPath = $setupExe
+$shortcut.WorkingDirectory = $target
+$shortcut.Description = 'Set up, test or erase IrisAura face sign-in'
+$shortcut.Save()
+Write-Host "  $shortcutPath"
 
 Write-Host "`n== 6. Register the sign-in tile ==" -ForegroundColor Cyan
 New-Item -Path "HKLM:\SOFTWARE\Classes\CLSID\$clsid" -Force | Out-Null
