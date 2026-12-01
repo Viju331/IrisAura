@@ -19,12 +19,18 @@ public enum CheckOutcome
 /// embeddings. A match needs <see cref="Required"/> of the last <see cref="Window"/> good frames above
 /// <see cref="Threshold"/> — stricter than Face Lab's 0.363 demo threshold. Uncalibrated (KI-055); an RGB camera can be
 /// fooled by a photo (owner accepted, ADR 0019).
+/// Sign-in looks at every good face in a frame (up to <see cref="MaxFacesPerFrame"/>) and counts the frame when any of
+/// them is the enrolled face, so someone sitting beside the owner does not block the unlock (owner request 2026-12-01).
+/// Enrolment still needs exactly one face, so nobody else can end up in the owner's templates.
 /// </summary>
 public static class FaceCheck
 {
     public const float Threshold = 0.42f;
     public const int Required = 3;
     public const int Window = 5;
+
+    /// <summary>Sign-in: the largest faces of a frame that are checked (keeps each frame fast).</summary>
+    public const int MaxFacesPerFrame = 3;
 
     /// <summary>Enrolment: anchors made from this many good frames each.</summary>
     public const int FramesPerAnchor = 5;
@@ -36,11 +42,11 @@ public static class FaceCheck
     {
         var matcher = new FaceMatcher(Threshold, Required, Window);
         var sawFace = false;
-        var result = await RunAsync(timeout, ct, embedding =>
+        var result = await RunAsync(timeout, ct, embeddings =>
         {
             sawFace = true;
-            return matcher.Add(FaceMatcher.Score(gallery, embedding));
-        }).ConfigureAwait(false);
+            return matcher.Add(BestScore(gallery, embeddings));
+        }, anyFace: true).ConfigureAwait(false);
         return result switch
         {
             null => CheckOutcome.Camera,
@@ -57,9 +63,9 @@ public static class FaceCheck
     {
         var needed = FaceGallery.MaxAnchors * FramesPerAnchor;
         var collected = new List<float[]>();
-        var ok = await RunAsync(timeout, ct, embedding =>
+        var ok = await RunAsync(timeout, ct, embeddings =>
         {
-            collected.Add(embedding);
+            collected.Add(embeddings[0]);
             progress(collected.Count, needed);
             return collected.Count >= needed;
         }, minInterval: TimeSpan.FromMilliseconds(250)).ConfigureAwait(false);
@@ -103,6 +109,18 @@ public static class FaceCheck
         return (gallery, "Enrolled.");
     }
 
+    /// <summary>The best gallery score among the faces of one frame (any face may be the owner's).</summary>
+    internal static float BestScore(FaceGallery gallery, IReadOnlyList<float[]> embeddings)
+    {
+        var best = float.MinValue;
+        foreach (var embedding in embeddings)
+        {
+            best = Math.Max(best, FaceMatcher.Score(gallery, embedding));
+        }
+
+        return best;
+    }
+
     /// <summary>
     /// Whether a frame must wait for the minimum gap since the last used one. No frame used yet → never too soon.
     /// (Owner report 2026-12-01: starting from TimeSpan.MinValue made "elapsed − last" overflow on the first frame.)
@@ -111,10 +129,12 @@ public static class FaceCheck
         minInterval is { } gap && lastUsed is { } used && elapsed - used < gap;
 
     /// <summary>
-    /// Opens the camera and feeds embeddings of good frames to <paramref name="onEmbedding"/> until it returns true or the
-    /// time is up. Returns true/false, or <see langword="null"/> when the camera could not be opened.
+    /// Opens the camera and feeds the embeddings of each good frame to <paramref name="onEmbeddings"/> until it returns true
+    /// or the time is up. With <paramref name="anyFace"/> every good face of a frame is embedded (sign-in); otherwise a
+    /// frame counts only with exactly one face (enrolment). Returns true/false, or <see langword="null"/> when the camera
+    /// could not be opened.
     /// </summary>
-    private static async Task<bool?> RunAsync(TimeSpan timeout, CancellationToken ct, Func<float[], bool> onEmbedding, TimeSpan? minInterval = null)
+    private static async Task<bool?> RunAsync(TimeSpan timeout, CancellationToken ct, Func<IReadOnlyList<float[]>, bool> onEmbeddings, TimeSpan? minInterval = null, bool anyFace = false)
     {
         CameraStream camera;
         try
@@ -148,11 +168,28 @@ public static class FaceCheck
 
                 last = frame;
                 var faces = detector.Detect(frame.Pixels, frame.Width, frame.Height);
-                var analysis = FaceAnalyzer.Analyze(faces, frame.Pixels, frame.Width, frame.Height, Gates);
-                if (analysis.Face is { } face && face.Quality.Passed && face.FacesInFrame == 1)
+                var embeddings = new List<float[]>();
+                if (anyFace)
+                {
+                    foreach (var detected in faces.OrderByDescending(f => f.Box.Area).Take(MaxFacesPerFrame))
+                    {
+                        var aligned = FaceEmbedder.Align(frame.Pixels, frame.Width, frame.Height, detected);
+                        if (FaceAnalyzer.Measure(detected, aligned, Gates).Passed)
+                        {
+                            embeddings.Add(embedder.Embed(aligned));
+                        }
+                    }
+                }
+                else if (FaceAnalyzer.Analyze(faces, frame.Pixels, frame.Width, frame.Height, Gates).Face is { } face
+                    && face.Quality.Passed && face.FacesInFrame == 1)
+                {
+                    embeddings.Add(embedder.Embed(face.AlignedBgr));
+                }
+
+                if (embeddings.Count > 0)
                 {
                     lastUsed = clock.Elapsed;
-                    if (onEmbedding(embedder.Embed(face.AlignedBgr)))
+                    if (onEmbeddings(embeddings))
                     {
                         return true;
                     }

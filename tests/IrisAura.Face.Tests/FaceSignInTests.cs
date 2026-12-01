@@ -55,6 +55,24 @@ public sealed class FaceSignInTests
     }
 
     [Fact]
+    public void A_frame_counts_when_any_face_in_it_is_the_owner()
+    {
+        var owner = Unit(0);
+        var gallery = new Core.FaceGallery().WithAnchor(new Core.FaceTemplate(owner, DateTimeOffset.UtcNow, Core.FaceGallery.CurrentModel));
+
+        FaceCheck.BestScore(gallery, [Unit(1), owner, Unit(2)]).Should().BeGreaterThan(FaceCheck.Threshold, "the owner sits among others");
+        FaceCheck.BestScore(gallery, [Unit(1), Unit(2)]).Should().BeLessThan(FaceCheck.Threshold, "nobody in view is the owner");
+        FaceCheck.MaxFacesPerFrame.Should().BeGreaterThan(1);
+    }
+
+    private static float[] Unit(int axis)
+    {
+        var v = new float[Vision.FaceEmbedder.Dimensions];
+        v[axis] = 1;
+        return v;
+    }
+
+    [Fact]
     public void Data_lives_in_programdata_not_in_a_user_profile() =>
         SignInStore.Folder.Should().StartWith(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData));
 }

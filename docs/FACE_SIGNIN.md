@@ -85,3 +85,7 @@ The tile is built to fail closed, but if the sign-in screen ever shows an error,
 4. Choose **Continue** to start Windows. The face tile is gone; sign in with your password or PIN, then run
    `uninstall.ps1` to remove the rest. A restore point made by the installer is another way back (**Troubleshoot →
    Advanced options → System Restore**).
+
+## Other people in view
+
+Since 2026-12-01 (KI-083) the unlock looks at every face the camera sees (up to the three largest) and unlocks when one of them is the enrolled face, so someone sitting beside you does not stop it. The other side of this choice: if you are in view, whoever is at the keyboard is signed in as you. Face setup (enrolment) still needs you alone in front of the camera.
