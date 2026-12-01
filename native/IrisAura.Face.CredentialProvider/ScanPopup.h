@@ -19,11 +19,13 @@ enum class ScanPhase : int
     Scanning = 0,
     Matched = 1,
     Failed = 2,
+    Closed = 3, // the user picked another option: fade out quietly
 };
 
 struct ScanState
 {
     std::atomic<int> phase{ static_cast<int>(ScanPhase::Scanning) };
+    std::atomic<int> misses{ 0 }; // failed tries so far (drawn as dots; each new one shakes the popup)
 };
 
 // The DLL's module handle (set in DllMain), for the window class.

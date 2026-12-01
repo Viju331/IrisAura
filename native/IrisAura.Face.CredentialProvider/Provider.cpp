@@ -25,8 +25,9 @@ namespace
 
     constexpr wchar_t TextLooking[] = L"Looking for your face…";
     constexpr wchar_t TextSigningIn[] = L"Recognised — signing in…";
-    constexpr wchar_t TextNoMatch[] = L"Face not recognised. Choose Try again or another sign-in option.";
-    constexpr wchar_t TextNoFace[] = L"No face seen. Choose Try again or another sign-in option.";
+    constexpr wchar_t TextRetrying[] = L"Face not recognised. Looking again…";
+    constexpr wchar_t TextNoMatch[] = L"Face not recognised after 3 tries. Use your PIN or password.";
+    constexpr wchar_t TextNoFace[] = L"No face seen. Use your PIN or password.";
     constexpr wchar_t TextCooldown[] = L"Face sign-in is paused after several tries. Use another sign-in option.";
     constexpr wchar_t TextNotEnrolled[] = L"Face sign-in is not set up. Use another sign-in option.";
     constexpr wchar_t TextNoService[] = L"The IrisAura face service is not running. Use another sign-in option.";
@@ -399,7 +400,11 @@ HRESULT FaceCredential::SetSelected(BOOL* autoLogon) noexcept
     return S_OK;
 }
 
-HRESULT FaceCredential::SetDeselected() noexcept { return S_OK; }
+HRESULT FaceCredential::SetDeselected() noexcept
+{
+    _cancel = true; // the user picked PIN / password: stop after the current try
+    return S_OK;
+}
 
 HRESULT FaceCredential::GetFieldState(DWORD fieldId, CREDENTIAL_PROVIDER_FIELD_STATE* state, CREDENTIAL_PROVIDER_FIELD_INTERACTIVE_STATE* interactive) noexcept
 {
@@ -589,10 +594,12 @@ bool FaceCredential::HasCredential() noexcept
 void FaceCredential::StartCheck() noexcept
 {
     bool expected = false;
-    if (HasCredential() || !_checking.compare_exchange_strong(expected, true))
+    if (HasCredential() || _provider->SteppedAside() || !_checking.compare_exchange_strong(expected, true))
     {
         return;
     }
+
+    _cancel = false;
 
     SetStatus(TextLooking);
     try
@@ -664,76 +671,121 @@ void FaceCredential::RunCheck(const std::shared_ptr<ScanState>& scan) noexcept
         }
     };
 
+    // Ends the check without a match: face steps aside so LogonUI shows PIN / password (owner request 2026-12-01).
+    auto giveUp = [&](const wchar_t* text) noexcept
+    {
+        _provider->StepAside(); // before the status text, so a reader never sees the final text with face still offered
+        finish(ScanPhase::Failed);
+        SetStatus(text);
+    };
+
     try
     {
-        std::string reply;
-        if (!AskService(reply))
+        int misses = 0;
+        int empty = 0;
+        for (;;)
         {
-            finish(ScanPhase::Failed);
-            SetStatus(TextNoService);
-            return;
-        }
-
-        if (reply.rfind("OK ", 0) == 0)
-        {
-            // OK <domain> <user> <password>, base64 each.
-            std::vector<std::string> parts;
-            size_t start = 3;
-            while (start < reply.size())
+            if (_cancel)
             {
-                const size_t space = reply.find(' ', start);
-                parts.push_back(reply.substr(start, space == std::string::npos ? std::string::npos : space - start));
-                if (space == std::string::npos)
-                {
-                    break;
-                }
-
-                start = space + 1;
-            }
-
-            std::wstring domain, user, password;
-            const bool ok = parts.size() == 3 && DecodeField(parts[0], domain) && DecodeField(parts[1], user) && DecodeField(parts[2], password);
-            for (auto& part : parts)
-            {
-                ::SecureZeroMemory(part.data(), part.size());
-            }
-
-            ::SecureZeroMemory(reply.data(), reply.size());
-            if (!ok)
-            {
-                Wipe(password);
-                finish(ScanPhase::Failed);
-                SetStatus(TextNoService);
+                finish(ScanPhase::Closed);
                 return;
             }
 
-            // Show the check before Windows signs in (the popup draws it on the UI thread).
-            finish(ScanPhase::Matched);
-            ::Sleep(650);
+            std::string reply;
+            if (!AskService(reply))
             {
-                std::lock_guard guard(_lock); // inside RunCheck's try: a lock error drops the match (fail closed)
-                _domain = std::move(domain);
-                _user = std::move(user);
-                _password = std::move(password);
-                _hasCredential = true;
-                _status = TextSigningIn;
+                giveUp(TextNoService);
+                return;
             }
 
+            if (reply.rfind("OK ", 0) == 0)
+            {
+                // OK <domain> <user> <password>, base64 each.
+                std::vector<std::string> parts;
+                size_t start = 3;
+                while (start < reply.size())
+                {
+                    const size_t space = reply.find(' ', start);
+                    parts.push_back(reply.substr(start, space == std::string::npos ? std::string::npos : space - start));
+                    if (space == std::string::npos)
+                    {
+                        break;
+                    }
+
+                    start = space + 1;
+                }
+
+                std::wstring domain, user, password;
+                const bool ok = parts.size() == 3 && DecodeField(parts[0], domain) && DecodeField(parts[1], user) && DecodeField(parts[2], password);
+                for (auto& part : parts)
+                {
+                    ::SecureZeroMemory(part.data(), part.size());
+                }
+
+                ::SecureZeroMemory(reply.data(), reply.size());
+                if (!ok)
+                {
+                    Wipe(password);
+                    giveUp(TextNoService);
+                    return;
+                }
+
+                // Show the check before Windows signs in (the popup draws it on the UI thread).
+                finish(ScanPhase::Matched);
+                ::Sleep(650);
+                {
+                    std::lock_guard guard(_lock); // inside RunCheck's try: a lock error drops the match (fail closed)
+                    _domain = std::move(domain);
+                    _user = std::move(user);
+                    _password = std::move(password);
+                    _hasCredential = true;
+                    _status = TextSigningIn;
+                }
+
+                return;
+            }
+
+            const std::string reason = reply.size() > 3 ? reply.substr(3) : std::string();
+            if (reason == "no-face")
+            {
+                // Nobody in view yet (e.g. the lock picture is still up): keep looking; this is not a failed try.
+                if (++empty >= MaxEmptyRounds)
+                {
+                    giveUp(TextNoFace);
+                    return;
+                }
+
+                continue;
+            }
+
+            if (reason == "no-match")
+            {
+                ++misses;
+                if (scan != nullptr)
+                {
+                    scan->misses = misses;
+                }
+
+                if (misses >= MaxTries)
+                {
+                    giveUp(TextNoMatch);
+                    return;
+                }
+
+                SetStatus(TextRetrying);
+                continue;
+            }
+
+            giveUp(reason == "cooldown" ? TextCooldown
+                : reason == "not-enrolled" ? TextNotEnrolled
+                : reason == "camera" ? TextCamera
+                : TextNoMatch);
             return;
         }
-
-        finish(ScanPhase::Failed);
-        const std::string reason = reply.size() > 3 ? reply.substr(3) : std::string();
-        SetStatus(reason == "cooldown" ? TextCooldown
-            : reason == "not-enrolled" ? TextNotEnrolled
-            : reason == "no-face" ? TextNoFace
-            : reason == "camera" ? TextCamera
-            : TextNoMatch);
     }
     catch (...)
     {
-        finish(ScanPhase::Failed);
-        SetStatus(TextNoService);
+        giveUp(TextNoService);
     }
 }
 
@@ -830,6 +882,7 @@ HRESULT FaceProvider::SetUsageScenario(CREDENTIAL_PROVIDER_USAGE_SCENARIO scenar
     }
 
     _enabled = !KillSwitchOn();
+    _steppedAside = false; // a new sign-in screen: face gets its three tries again
     try
     {
         wchar_t sid[256]{};
@@ -983,7 +1036,8 @@ HRESULT FaceProvider::GetCredentialCount(DWORD* count, DWORD* defaultIndex, BOOL
     }
 
     const bool ready = _enabled && _credential != nullptr && _credential->HasCredential();
-    *count = _enabled && _credential != nullptr ? 1 : 0;
+    // After the last failed try face steps aside (no option), so LogonUI moves to the user's PIN or password.
+    *count = _enabled && _credential != nullptr && (ready || !_steppedAside) ? 1 : 0;
     // Tied to the enrolled user, face is offered as that user's default sign-in option, so the scan starts as soon as
     // the sign-in screen shows (owner request 2026-12-01). The user can still pick PIN or password.
     *defaultIndex = ready || (*count == 1 && !_userSid.empty()) ? 0 : CREDENTIAL_PROVIDER_NO_DEFAULT;

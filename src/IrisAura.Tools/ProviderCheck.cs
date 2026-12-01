@@ -112,6 +112,9 @@ internal static class ProviderCheck
             Check($"{name}: no credential is returned", credential.GetSerialization(out var response, serialization, out var text, out _) == 0 && response == 0 /* CPGSR_NO_CREDENTIAL_NOT_FINISHED */,
                 $"response {response}");
             Marshal.FreeCoTaskMem(text);
+            Check($"{name}: steps aside for PIN / password after giving up",
+                provider.GetCredentialCount(out var afterCount, out _, out var afterAuto) == 0 && afterCount == 0 && afterAuto == 0,
+                $"count {afterCount}, auto {afterAuto}");
             Check($"{name}: Try again link", credential.CommandLinkClicked(3) == 0);
             Pump(200);
             Marshal.ReleaseComObject(credential);

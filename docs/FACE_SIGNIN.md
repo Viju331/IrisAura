@@ -89,3 +89,7 @@ The tile is built to fail closed, but if the sign-in screen ever shows an error,
 ## Other people in view
 
 Since 2026-12-01 (KI-083) the unlock looks at every face the camera sees (up to the three largest) and unlocks when one of them is the enrolled face, so someone sitting beside you does not stop it. The other side of this choice: if you are in view, whoever is at the keyboard is signed in as you. Face setup (enrolment) still needs you alone in front of the camera.
+
+## Three tries, then PIN or password
+
+When the sign-in screen appears, the face scan starts by itself (it may already start while the lock picture is up). The popup shows three dots, one for each try. A face that is seen but not recognised uses up one try; the popup shakes and a dot turns red. After three failed tries, or about 48 seconds with no face in view, face sign-in steps aside and Windows shows your PIN or password. To use face again, lock the PC again (Win+L). Choosing PIN or password yourself at any time stops the scan.

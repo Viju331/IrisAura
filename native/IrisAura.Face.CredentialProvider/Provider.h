@@ -74,8 +74,14 @@ public:
     // Whether a matched credential is waiting to be submitted.
     bool HasCredential() noexcept;
 
-    // Starts a face check on a worker thread unless one is running.
+    // Starts a face check on a worker thread unless one is running: up to MaxTries tries, then face steps aside.
     void StartCheck() noexcept;
+
+    // Failed tries (a face was seen but not recognised) before face steps aside for PIN / password.
+    static constexpr int MaxTries = 3;
+
+    // Rounds with no face in view (about 6 s each) before face steps aside too.
+    static constexpr int MaxEmptyRounds = 8;
 
 private:
     ~FaceCredential();
@@ -95,6 +101,7 @@ private:
     std::wstring _password;
     bool _hasCredential = false;
     std::atomic<bool> _checking{ false };
+    std::atomic<bool> _cancel{ false }; // another option was picked: stop after the current try
     std::shared_ptr<ScanState> _scan; // set on the UI thread before a check starts; read by its worker
     HWND _popup = nullptr;            // UI thread only
 };
@@ -128,6 +135,11 @@ public:
     // Called from the credential's worker thread: ask LogonUI to re-read the tile (status, auto-submit).
     void NotifyChanged() noexcept;
 
+    // After the last failed try: offer no face option until the next sign-in screen, so LogonUI shows the user's
+    // other options (PIN, password). Takes effect on the next NotifyChanged.
+    void StepAside() noexcept { _steppedAside = true; }
+    bool SteppedAside() const noexcept { return _steppedAside; }
+
 private:
     ~FaceProvider();
 
@@ -137,5 +149,6 @@ private:
     UINT_PTR _context = 0;
     FaceCredential* _credential = nullptr;
     bool _enabled = false;
+    std::atomic<bool> _steppedAside{ false };
     std::wstring _userSid;
 };

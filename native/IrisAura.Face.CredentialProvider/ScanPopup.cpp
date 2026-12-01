@@ -27,7 +27,8 @@ namespace
     constexpr ULONGLONG HoldMatchedMs = 900;
     constexpr ULONGLONG HoldFailedMs = 1300;
     constexpr ULONGLONG FadeOutMs = 220;
-    constexpr ULONGLONG MaxLifetimeMs = 20000; // never linger if the service never answers
+    constexpr ULONGLONG MaxLifetimeMs = 75000; // three tries plus waiting for a face; never linger longer
+    constexpr int DotCount = 3;                // one dot per try (FaceCredential::MaxTries)
     constexpr double Pi = 3.14159265358979323846;
 
     struct Popup
@@ -40,6 +41,8 @@ namespace
         int y = 0;
         ULONG_PTR gdiplus = 0;
         unsigned ticks = 0;
+        int lastMisses = 0;
+        ULONGLONG missAt = 0;
     };
 
     void AddRoundRect(Gdiplus::GraphicsPath& path, float x, float y, float w, float h, float r)
@@ -73,11 +76,20 @@ namespace
         const double t = static_cast<double>(now - p.start);
         const double sinceEnd = p.terminalAt == 0 ? 0 : static_cast<double>(now - p.terminalAt);
 
-        // Failure: a short horizontal shake.
-        float shake = 0;
-        if (phase == ScanPhase::Failed && sinceEnd < 420)
+        // Failure (final, or one missed try): a short horizontal shake.
+        const int misses = p.state->misses.load();
+        if (misses != p.lastMisses)
         {
-            shake = static_cast<float>(std::sin(sinceEnd / 1000.0 * 2 * Pi * 9) * 6 * k * (1 - sinceEnd / 420));
+            p.lastMisses = misses;
+            p.missAt = now;
+        }
+
+        float shake = 0;
+        const double sinceMiss = p.missAt == 0 ? 1e9 : static_cast<double>(now - p.missAt);
+        const double shakeAge = phase == ScanPhase::Failed ? sinceEnd : phase == ScanPhase::Scanning ? sinceMiss : 1e9;
+        if (shakeAge < 420)
+        {
+            shake = static_cast<float>(std::sin(shakeAge / 1000.0 * 2 * Pi * 9) * 6 * k * (1 - shakeAge / 420));
         }
 
         // Glass square: Aura.Void at 94 %, Frost edge.
@@ -169,11 +181,23 @@ namespace
             g.DrawArc(&trail, cx - r, cy - r, 2 * r, 2 * r, angle - 40, 40);
         }
 
+        // One dot per try: missed tries in Aura.Error, the rest dim Frost.
+        if (phase != ScanPhase::Matched)
+        {
+            for (int i = 0; i < DotCount; ++i)
+            {
+                const bool missed = i < misses;
+                SolidBrush dot(missed ? error : Color(90, frost.GetR(), frost.GetG(), frost.GetB()));
+                const float dx = cx + (i - 1) * 10 * k;
+                g.FillEllipse(&dot, dx - 2.6f * k, 104 * k, 5.2f * k, 5.2f * k);
+            }
+        }
+
         // Window opacity: fade in, hold, fade out.
         double alpha = std::min(1.0, t / FadeInMs);
         if (p.terminalAt != 0)
         {
-            const double hold = static_cast<double>(phase == ScanPhase::Matched ? HoldMatchedMs : HoldFailedMs);
+            const double hold = static_cast<double>(phase == ScanPhase::Matched ? HoldMatchedMs : phase == ScanPhase::Failed ? HoldFailedMs : 0);
             if (sinceEnd > hold)
             {
                 alpha = std::max(0.0, 1 - (sinceEnd - hold) / FadeOutMs);
