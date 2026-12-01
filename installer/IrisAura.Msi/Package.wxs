@@ -4,8 +4,9 @@
 
   Installs, for all users of the machine:
     %ProgramFiles%\IrisAura\Island\        self-contained app (no .NET install needed) + irisaura-island.exe (SDK CLI)
-    Start menu shortcut "IrisAura Island"
-    HKLM ...\Run "IrisAura Island"          starts the Island at each user's sign-in (Task Manager → Startup apps can turn it off)
+    Start menu and desktop shortcuts "IrisAura Island"
+    HKLM ...\Run "IrisAura Island"          starts the Island at each user's sign-in (Task Manager → Startup apps can turn it off);
+                                            an interactive install also starts it right away (LaunchIsland)
     PATH (system)                           so scripts can call irisaura-island
     Licence notices                         LICENSE, THIRD_PARTY_NOTICES.md, licenses\
 
@@ -36,6 +37,9 @@
     <MajorUpgrade AllowDowngrades="yes" Schedule="afterInstallInitialize" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
+    <!-- Icon in Settings → Apps / Programs and Features (KI-073). -->
+    <Icon Id="IrisAura.ico" SourceFile="!(bindpath.repo)src\IrisAura.Island\Assets\IrisAura.ico" />
+    <Property Id="ARPPRODUCTICON" Value="IrisAura.ico" />
     <Property Id="ARPNOMODIFY" Value="1" />
     <Property Id="ARPNOREPAIR" Value="1" />
     <Property Id="ARPCOMMENTS" Value="Shows music, timers, devices and your apps' activity at the top of the screen." />
@@ -48,8 +52,17 @@
     <CustomAction Id="UninstallCleanup" Directory="INSTALLFOLDER"
                   ExeCommand="&quot;[INSTALLFOLDER]IrisAura.Island.exe&quot; --uninstall-cleanup"
                   Execute="deferred" Impersonate="yes" Return="ignore" />
+    <!-- Start the Island once an interactive install, upgrade or repair has finished (owner report 2026-12-01: after a
+         fresh install nothing appeared until the next sign-in). Launched through the user's own Explorer, so it runs
+         in the user's desktop session without the installer's administrator rights. Not for silent installs
+         (UILevel 2, e.g. Intune as SYSTEM): there the Run key starts it at the next sign-in. A second launch while it
+         runs only shows it again (single instance). -->
+    <CustomAction Id="LaunchIsland" Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[WindowsFolder]explorer.exe&quot; &quot;[INSTALLFOLDER]IrisAura.Island.exe&quot;"
+                  Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
     <InstallExecuteSequence>
       <Custom Action="UninstallCleanup" Before="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="LaunchIsland" After="InstallFinalize" Condition="NOT REMOVE AND UILevel &gt; 2" />
     </InstallExecuteSequence>
 
     <StandardDirectory Id="ProgramFiles64Folder">
@@ -60,6 +73,7 @@
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
 
     <Feature Id="Island" Title="IrisAura Island" Level="1" AllowAbsent="no">
       <Files Directory="INSTALLFOLDER" Include="!(bindpath.publish)**" />
@@ -75,6 +89,13 @@
         <Shortcut Id="IslandShortcut" Name="IrisAura Island" Description="Start IrisAura Island"
                   Target="[INSTALLFOLDER]IrisAura.Island.exe" WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKLM" Key="Software\IrisAura\Island" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+
+      <!-- Desktop shortcut on the all-users (Public) desktop: owner request 2026-12-01 (KI-073). -->
+      <Component Id="DesktopShortcut" Directory="DesktopFolder">
+        <Shortcut Id="IslandDesktopShortcut" Name="IrisAura Island" Description="Start IrisAura Island"
+                  Target="[INSTALLFOLDER]IrisAura.Island.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\IrisAura\Island" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
 
       <Component Id="StartAtSignIn" Directory="INSTALLFOLDER">

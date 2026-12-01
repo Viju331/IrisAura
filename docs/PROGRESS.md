@@ -791,3 +791,20 @@ and `FaceLab` folders and other users' profiles are never touched.
 | Real switch on a temporary folder (`--uninstall-cleanup --data-root`) | ✅ only `Face\vault.bin` and `FaceLab\consent.json` left |
 | MSI full uninstall (`test-install.ps1` step 6; backs up and restores the user's Island files) | ⏳ owner (UAC) |
 
+### Start after install (KI-072) — 2026-12-01
+
+Owner report: "the app is not installed properly". Diagnosis: Windows Installer reported success (event 11707, 425
+files, version 1.2.0, Run key set) and the installed exe was validly signed and ran normally when started; the MSI had
+simply never started it (only the Run key at the next sign-in). Fix: `LaunchIsland` custom action after
+`InstallFinalize` for interactive installs (`UILevel > 2`), launching through `explorer.exe` so the Island runs in the
+user's session without the installer's elevation. Checked by hand: started through Explorer, parent `explorer`,
+running from Program Files. Silent installs unchanged.
+
+### App icon and desktop shortcut (KI-073) — 2026-12-01
+
+Owner report: no app icon on the desktop. There was no desktop shortcut and no app icon at all (generic exe icon),
+because the brand icon pipeline needs ImageMagick (KI-004). Added `scripts/build-app-icon.ps1` (System.Drawing; reads
+the original logo, writes `src/IrisAura.Island/Assets/IrisAura.ico` with 9 PNG frames on the logo's black, rounded
+tile), `<ApplicationIcon>` on the Island, `ARPPRODUCTICON` and a Public-desktop shortcut in the MSI; install test checks
+the shortcut on install and its removal on uninstall.
+

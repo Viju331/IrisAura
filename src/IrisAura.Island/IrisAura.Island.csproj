@@ -7,6 +7,8 @@
     <AssemblyName>IrisAura.Island</AssemblyName>
     <RootNamespace>IrisAura.Island</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- App icon (exe, shortcuts, taskbar, window title bars); generated from the brand logo by scripts/build-app-icon.ps1. -->
+    <ApplicationIcon>Assets\IrisAura.ico</ApplicationIcon>
     <!-- Required by source-generated [LibraryImport] Win32 interop (Interop/NativeMethods.cs). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Development releases (scripts/build-release.ps1 -Development) also trust the development update key. -->

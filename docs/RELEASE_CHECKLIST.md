@@ -29,6 +29,8 @@ approved for release; IrisAura Face Lab and all Face components are research bui
 - [ ] `./scripts/test-install.ps1 -Old <previous> -New X.Y.Z -Report docs/evidence/release-X.Y.Z-install-test.json`
       — clean install, update verification (valid / tampered / edited manifest), upgrade while running, rollback,
       repair, uninstall, settings preserved. All checks pass.
+- [ ] Double-click install (interactive): the Island appears at the top of the screen as soon as the install finishes,
+      running as the user, not elevated (Task Manager → Details → Elevated: No).
 - [ ] Offline install: install the MSI with the network disconnected (it downloads nothing).
 - [ ] Interrupted install: start an interactive install and press *Cancel* during file copy → no ARP entry, no
       program folder left (Windows Installer rollback; KI-064).

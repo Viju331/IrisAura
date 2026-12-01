@@ -106,6 +106,7 @@ Check 'install: version' ((Get-Item $exe).VersionInfo.ProductVersion -like "$Old
 $run = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'IrisAura Island'
 Check 'install: starts at sign-in (HKLM Run)' ($run -eq "`"$exe`"") "$run"
 Check 'install: Start menu shortcut' (Test-Path (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\IrisAura Island.lnk'))
+if ([version]$Old -ge [version]'1.2.0') { Check 'install: desktop shortcut (Public desktop)' (Test-Path (Join-Path $env:PUBLIC 'Desktop\IrisAura Island.lnk')) }
 Check 'install: CLI folder on the system PATH' (PathHasInstallDir)
 $face = Get-ChildItem $installDir -Recurse -Filter 'IrisAura.Face*' -ErrorAction SilentlyContinue
 $services = Get-Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'IrisAura*' }
@@ -189,6 +190,7 @@ Check 'uninstall: no Programs and Features entry' (-not (Arp))
 Check 'uninstall: program folder removed' (-not (Test-Path (Join-Path $env:ProgramFiles 'IrisAura')))
 Check 'uninstall: sign-in start removed' ($null -eq (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'IrisAura Island')
 Check 'uninstall: Start menu shortcut removed' (-not (Test-Path (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\IrisAura Island.lnk')))
+Check 'uninstall: desktop shortcut removed' (-not (Test-Path (Join-Path $env:PUBLIC 'Desktop\IrisAura Island.lnk')))
 Check 'uninstall: PATH entry removed' (-not (PathHasInstallDir))
 Check 'uninstall: HKLM\Software\IrisAura removed' (-not (Test-Path 'HKLM:\SOFTWARE\IrisAura\Island'))
 Check 'uninstall: per-user data kept (by design)' (Test-Path (Join-Path $env:LOCALAPPDATA 'IrisAura')) '%LocalAppData%\IrisAura'
@@ -211,6 +213,7 @@ $faceHashes = @($faceBefore | ForEach-Object { Get-ChildItem (Join-Path $dataRoo
 try {
     $code = Msi "/i `"$newMsi`"" "install-$New-cleanup.log"
     Check 'full uninstall: NEW installed' ($code -eq 0) "exit $code"
+    Check 'full uninstall: desktop shortcut created by NEW' (Test-Path (Join-Path $env:PUBLIC 'Desktop\IrisAura Island.lnk'))
     Start-Process $exe | Out-Null
     Check 'full uninstall: NEW Island running (writes its settings and log)' ([bool](Wait-Island $true))
     Start-Sleep -Seconds 3

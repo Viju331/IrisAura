@@ -22,11 +22,15 @@ What the MSI writes:
 |---|---|
 | `%ProgramFiles%\IrisAura\Island\` | The app, `irisaura-island.exe` (SDK CLI), licence notices, `licenses\` |
 | All-users Start menu | "IrisAura Island" shortcut |
+| Public desktop | "IrisAura Island" shortcut (all users; delete it if not wanted — repair restores it) |
 | `HKLM\Software\Microsoft\Windows\CurrentVersion\Run` → `IrisAura Island` | Starts the Island at each user's sign-in |
 | System `PATH` | The install folder, so scripts can call `irisaura-island` |
 | `HKLM\Software\IrisAura\Island` | Install folder (for repair and uninstall) |
 
 Nothing else: no service, no driver, no scheduled task, no firewall rule, no credential provider, no Face component.
+
+After an **interactive** install, upgrade or repair the Island starts at once for the user who installed it (through
+their own Explorer, so not elevated). Silent installs (`/qn`) do not start it; it starts at each user's next sign-in.
 
 **Notifications (1.2.0, ADR 0015).** The install folder also holds `IrisAura.Island.Identity.msix`, a signed package
 that only gives the Island permission to ask for notification access. The MSI does **not** register it. Each user who
