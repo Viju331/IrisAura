@@ -47,3 +47,30 @@ public sealed class FaceSignInTests
     public void Data_lives_in_programdata_not_in_a_user_profile() =>
         SignInStore.Folder.Should().StartWith(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData));
 }
+
+/// <summary>The face service's scheduled task and tile registration (ADR 0020, installed by the one MSI).</summary>
+public sealed class FaceSignInInstallationTests
+{
+    [Fact]
+    public void Task_runs_at_boot_as_system_without_a_time_limit_and_restarts()
+    {
+        var xml = System.Xml.Linq.XDocument.Parse(Installation.TaskXml(@"C:\Program Files\IrisAura\FaceSignIn\IrisAura.Face.SignIn.exe"));
+        System.Xml.Linq.XNamespace ns = "http://schemas.microsoft.com/windows/2004/02/mit/task";
+        var task = xml.Root!;
+
+        task.Descendants(ns + "BootTrigger").Should().ContainSingle();
+        task.Descendants(ns + "UserId").Single().Value.Should().Be("S-1-5-18", "LocalSystem");
+        task.Descendants(ns + "ExecutionTimeLimit").Single().Value.Should().Be("PT0S");
+        task.Descendants(ns + "Count").Single().Value.Should().Be("999");
+        task.Descendants(ns + "Command").Single().Value.Should().Be(@"""C:\Program Files\IrisAura\FaceSignIn\IrisAura.Face.SignIn.exe""");
+        task.Descendants(ns + "Arguments").Single().Value.Should().Be("serve");
+    }
+
+    [Fact]
+    public void Paths_with_xml_characters_are_escaped() =>
+        Installation.TaskXml(@"C:\A&B\IrisAura.Face.SignIn.exe").Should().Contain("A&amp;B");
+
+    [Fact]
+    public void The_tile_clsid_matches_the_native_provider() =>
+        Installation.Clsid.Should().Be("{34E8C82A-3C15-4890-83B3-A61819F96551}");
+}

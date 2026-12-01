@@ -857,4 +857,4 @@ storing the Microsoft account password TPM-encrypted, and chose to install direc
 | Face-scan popup on the lock screen (scan ring → check) | ✅ built; seen outside LogonUI (docs/evidence/face-signin/scan-popup-scanning.png) |
 | "Set up face sign-in" window, opened by install.ps1 and from the Start menu | ✅ built; welcome step seen (docs/evidence/face-signin/setup-window-welcome.png) |
 | Scripts plain ASCII (Windows PowerShell 5.1 parse failure reported by the owner) | ✅ fixed; build step "Scripts are ASCII" |
-
+| One MSI with face sign-in (ADR 0020): feature + SYSTEM task + setup launch + uninstall cleanup; setup window adds recovery-kit checks and registers the tile at the end | built (MSI 193.8 MB, signed, provider-check passes in the release build); not yet installed |

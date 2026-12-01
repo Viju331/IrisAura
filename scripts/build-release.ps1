@@ -80,6 +80,26 @@ try {
         Where-Object { $_.Extension -in '.exe', '.dll' }
     Sign ($ours.FullName)
 
+    # Face sign-in (owner decision 2026-12-01, ADR 0019/0020): published into its own folder and installed by the same
+    # MSI. The sign-in tile DLL is checked outside the sign-in screen first; x64 only until the ARM64 DLL exists (KI-010).
+    $faceDir = Join-Path $out 'facesignin'
+    $includeFace = $Platform -eq 'x64'
+    if ($includeFace) {
+        Write-Host '==> Face sign-in'
+        New-Item -ItemType Directory -Force -Path $faceDir | Out-Null
+        Invoke-Checked 'publish face service' { dotnet publish src/IrisAura.Face.SignIn @common -o $faceDir }
+        Invoke-Checked 'publish face setup' { dotnet publish src/IrisAura.Face.SignIn.Setup @common -o $faceDir }
+        $providerDll = Join-Path $root 'artifacts\native\x64\Release\IrisAura.Face.CredentialProvider.dll'
+        if (-not (Test-Path $providerDll)) { throw 'Build the sign-in tile DLL first: ./scripts/build.ps1 (needs Visual Studio C++).' }
+        Copy-Item $providerDll $faceDir
+        Invoke-Checked 'Tools build (provider check)' { dotnet build src/IrisAura.Tools -c Release -v q --nologo }
+        $checker = Join-Path $root 'src\IrisAura.Tools\bin\Release\net10.0-windows10.0.19041.0\IrisAura.Tools.exe'
+        Invoke-Checked 'sign-in tile check outside the sign-in screen' { & $checker face provider-check --dll (Join-Path $faceDir 'IrisAura.Face.CredentialProvider.dll') }
+        Get-ChildItem $faceDir -Include *.pdb, *.xml -Recurse | Remove-Item -Force
+        $faceOurs = Get-ChildItem $faceDir -File | Where-Object { $_.Name -like 'IrisAura.*' -and $_.Extension -in '.exe', '.dll' }
+        Sign ($faceOurs.FullName)
+    }
+
     Write-Host '==> Notification identity package'
     $identityArgs = @{ Version = $Version; Out = $publish; CertificateThumbprint = $CertificateThumbprint }
     if (-not $Development) { $identityArgs.Publisher = (Get-ChildItem Cert:\CurrentUser\My | Where-Object Thumbprint -eq $CertificateThumbprint).Subject }
@@ -87,7 +107,8 @@ try {
     & (Join-Path $PSScriptRoot 'build-identity-package.ps1') @identityArgs | Out-Null
 
     Write-Host '==> Building the MSI'
-    Invoke-Checked 'MSI build' { dotnet build installer/IrisAura.Msi -c Release --no-incremental "-p:ProductVersion=$Version" "-p:TargetArch=$Platform" "-p:PublishDir=$publish\" -v q --nologo }
+    $faceArgs = @(if ($includeFace) { "-p:FaceSignInDir=$faceDir\" })
+    Invoke-Checked 'MSI build' { dotnet build installer/IrisAura.Msi -c Release --no-incremental "-p:ProductVersion=$Version" "-p:TargetArch=$Platform" "-p:PublishDir=$publish\" @faceArgs -v q --nologo }
     $msiName = "IrisAura.Island-$Version-$Platform.msi"
     $msi = Join-Path $out $msiName
     Copy-Item (Join-Path $root "installer\IrisAura.Msi\bin\Release\$msiName") $msi

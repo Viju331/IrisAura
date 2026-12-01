@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -39,15 +40,63 @@ public partial class SetupWindow : Window
         };
     }
 
+    private bool _serviceRunning;
+
+    private void ShowRecoveryKit()
+    {
+        var admins = RecoveryChecks.OtherAdministrators();
+        AdminStatus.Text = admins.Count > 0
+            ? $"✓ Second administrator: {string.Join(", ", admins)} (keep its password)."
+            : "Recommended: a second administrator account, your way back in if your own sign-in has a problem.";
+        CreateAdminButton.Visibility = admins.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+        var encrypted = RecoveryChecks.SystemDriveEncrypted();
+        BitLockerStatus.Text = encrypted switch
+        {
+            true => "Drive C: is encrypted. Save the BitLocker recovery key outside this PC (needed for Windows Recovery).",
+            false => "✓ Drive C: is not encrypted (no recovery key needed).",
+            _ => "Save your BitLocker recovery key outside this PC if drive C: is encrypted.",
+        };
+        RecoveryKeyButton.Visibility = encrypted == false ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnRiskChanged(object sender, RoutedEventArgs e) =>
+        NextButton.IsEnabled = _step != Step.Welcome || (_serviceRunning && RiskBox.IsChecked == true);
+
+    private void OnRecoveryKey(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://account.microsoft.com/devices/recoverykey") { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            MessageBox.Show(this, "Open https://account.microsoft.com/devices/recoverykey in a browser.", "IrisAura face sign-in");
+        }
+    }
+
+    private void OnCreateAdmin(object sender, RoutedEventArgs e)
+    {
+        var dialog = new CreateAdminWindow { Owner = this };
+        if (dialog.ShowDialog() == true)
+        {
+            ShowRecoveryKit();
+        }
+    }
+
     private async Task CheckServiceAsync()
     {
+        ShowRecoveryKit();
+        NextButton.IsEnabled = false;
         var status = (await SignInAdminClient.SendAsync("STATUS", _ => { })).LastOrDefault() ?? string.Empty;
         if (!status.StartsWith("STATUS", StringComparison.Ordinal))
         {
-            ShowWelcomeProblem("The IrisAura face service is not running. Run scripts\\face-signin\\install.ps1 from an administrator terminal, then open this window again.");
+            ShowWelcomeProblem("The IrisAura face service is not running. Reinstall IrisAura (the MSI starts it) or restart the PC, then open this window again.");
             NextButton.IsEnabled = false;
             return;
         }
+
+        _serviceRunning = true;
+        NextButton.IsEnabled = RiskBox.IsChecked == true;
 
         if (status.Contains("enrolled=yes", StringComparison.Ordinal))
         {
@@ -88,7 +137,16 @@ public partial class SetupWindow : Window
                 await SavePasswordAsync();
                 break;
             case Step.Test when _tested:
-                Go(Step.Done);
+                try
+                {
+                    Installation.RegisterTile(AppContext.BaseDirectory); // the lock-screen tile appears only now
+                    Go(Step.Done);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+                {
+                    TestStatus.Text = $"Face sign-in works, but the lock-screen tile could not be added ({ex.GetType().Name}).";
+                }
+
                 break;
             case Step.Test:
                 await TestAsync();
@@ -108,6 +166,14 @@ public partial class SetupWindow : Window
                 "IrisAura face sign-in", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             return;
+        }
+
+        try
+        {
+            Installation.UnregisterTile(); // the tile goes first
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
         }
 
         var reply = (await SignInAdminClient.SendAsync("REMOVE", _ => { })).LastOrDefault() ?? string.Empty;

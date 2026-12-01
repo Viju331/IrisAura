@@ -12,6 +12,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- System.Management (approved, BLUEPRINT section 4): BitLocker status for the recovery kit check. -->
+    <PackageReference Include="System.Management" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\IrisAura.Theme\IrisAura.Theme.csproj" />
     <ProjectReference Include="..\IrisAura.Face.SignIn\IrisAura.Face.SignIn.csproj" />
   </ItemGroup>

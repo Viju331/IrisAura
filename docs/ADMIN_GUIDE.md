@@ -27,7 +27,7 @@ What the MSI writes:
 | System `PATH` | The install folder, so scripts can call `irisaura-island` |
 | `HKLM\Software\IrisAura\Island` | Install folder (for repair and uninstall) |
 
-Nothing else: no service, no driver, no scheduled task, no firewall rule, no credential provider, no Face component.
+Also (x64, ADR 0020): **IrisAura face sign-in** in `%ProgramFiles%\IrisAura\FaceSignIn` with the "IrisAura Face Sign-in" SYSTEM boot task and a Start-menu entry "IrisAura Face Sign-in setup". It does not change Windows sign-in: the lock-screen tile (a credential provider) is registered only after someone completes that setup window. Deploy only to PCs whose owners want it (development builds: never). No service, driver or firewall rule.
 
 After an **interactive** install, upgrade or repair the Island starts at once for the user who installed it (through
 their own Explorer, so not elevated). Silent installs (`/qn`) do not start it; it starts at each user's next sign-in.

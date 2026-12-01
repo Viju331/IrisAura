@@ -131,6 +131,35 @@
                    Text="• It works with this PC's normal camera. A normal camera can be fooled by a photo or video of you, so this is less secure than Windows Hello with an infrared camera." />
         <TextBlock Style="{StaticResource Body}"
                    Text="• Your face is stored as numbers (no pictures) and your Windows password is stored encrypted with this PC's security chip (TPM). Only the IrisAura face service can read them; this window can erase them." />
+
+        <!-- Recovery kit (ADR 0019) -->
+        <Border CornerRadius="14" Background="{StaticResource Aura.Surface}" BorderBrush="{StaticResource Aura.Indigo}" BorderThickness="1"
+                Padding="14,10" Margin="0,6,0,0">
+          <StackPanel>
+            <TextBlock Text="Before you start" FontWeight="SemiBold" Margin="0,0,0,6" />
+            <Grid Margin="0,2,0,6">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="AdminStatus" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Aura.Mist}" VerticalAlignment="Center" />
+              <Button x:Name="CreateAdminButton" Grid.Column="1" Style="{StaticResource Secondary}" Padding="12,6" FontSize="12"
+                      Content="Create one…" Click="OnCreateAdmin" Visibility="Collapsed" />
+            </Grid>
+            <Grid Margin="0,2,0,6">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="BitLockerStatus" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Aura.Mist}" VerticalAlignment="Center" />
+              <Button x:Name="RecoveryKeyButton" Grid.Column="1" Style="{StaticResource Secondary}" Padding="12,6" FontSize="12"
+                      Content="Save the key…" Click="OnRecoveryKey" Visibility="Collapsed" />
+            </Grid>
+            <CheckBox x:Name="RiskBox" Foreground="{StaticResource Aura.Frost}" Margin="0,4,0,0" Checked="OnRiskChanged" Unchecked="OnRiskChanged">
+              <TextBlock TextWrapping="Wrap" Text="I understand that a photo or video of me may unlock this PC with a normal camera." />
+            </CheckBox>
+          </StackPanel>
+        </Border>
       </StackPanel>
 
       <!-- Step 2: face scan -->

@@ -29,7 +29,12 @@ nothing happens and you sign in as usual.
 
 ## Install
 
-From an **administrator** PowerShell in `D:\IrisAura`:
+**With the IrisAura MSI (ADR 0020):** double-click `IrisAura.Island-<version>-x64.msi`. After the install the **Set up
+face sign-in** window opens (approve the administrator prompt): *Before you start* (second administrator - "Create
+one...", BitLocker recovery key, tick the photo-risk box) -> face scan -> account password -> test -> done. The lock-screen
+tile is added only at the end. Close the window to skip; open it later from **Start -> IrisAura Face Sign-in setup**.
+
+**Developer install (script)** from an **administrator** PowerShell in `D:\IrisAura`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\face-signin\install.ps1
@@ -55,7 +60,8 @@ Administrator commands (`%ProgramFiles%\IrisAura\FaceSignIn\IrisAura.Face.SignIn
 
 - **Off at once** (keeps it installed): `Set-ItemProperty HKLM:\SOFTWARE\IrisAura\FaceSignIn Disabled 1`
   (back on: `0`). The tile disappears the next time the sign-in screen opens.
-- **Remove completely:** `powershell -ExecutionPolicy Bypass -File .\scripts\face-signin\uninstall.ps1`
+- **Remove completely:** uninstall IrisAura Island in *Settings -> Apps* (MSI install), or
+  `powershell -ExecutionPolicy Bypass -File .\scripts\face-signin\uninstall.ps1` (script install).
 
 ## Emergency: the sign-in screen does not work
 

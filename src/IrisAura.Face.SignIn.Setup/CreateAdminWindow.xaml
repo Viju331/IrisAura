@@ -1,0 +1,27 @@
+<!-- Create a second (recovery) administrator account (ADR 0019 recovery kit). -->
+<Window x:Class="IrisAura.Face.SignIn.Setup.CreateAdminWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Create a recovery administrator"
+        Width="420" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource Aura.Void}" Foreground="{StaticResource Aura.Frost}"
+        FontFamily="{StaticResource Aura.Font.UI}" FontSize="14" ShowInTaskbar="False">
+  <StackPanel Margin="24,20,24,20">
+    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Aura.Mist}" Margin="0,0,0,12"
+               Text="A local administrator account with its own password: your way back in if your own sign-in ever has a problem. Write the name and password down." />
+    <TextBlock Text="Account name" FontSize="12" Foreground="{StaticResource Aura.Mist}" Margin="0,0,0,4" />
+    <TextBox x:Name="NameBox" Text="IrisAuraRescue" Background="{StaticResource Aura.Surface}" Foreground="{StaticResource Aura.Frost}"
+             BorderBrush="{StaticResource Aura.Indigo}" Padding="8,6" />
+    <TextBlock Text="Password" FontSize="12" Foreground="{StaticResource Aura.Mist}" Margin="0,10,0,4" />
+    <PasswordBox x:Name="PasswordBox" Background="{StaticResource Aura.Surface}" Foreground="{StaticResource Aura.Frost}"
+                 BorderBrush="{StaticResource Aura.Indigo}" Padding="8,6" />
+    <TextBlock Text="Password again" FontSize="12" Foreground="{StaticResource Aura.Mist}" Margin="0,10,0,4" />
+    <PasswordBox x:Name="AgainBox" Background="{StaticResource Aura.Surface}" Foreground="{StaticResource Aura.Frost}"
+                 BorderBrush="{StaticResource Aura.Indigo}" Padding="8,6" />
+    <TextBlock x:Name="Message" TextWrapping="Wrap" Foreground="{StaticResource Aura.Cyan}" Margin="0,10,0,0" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button Content="Cancel" IsCancel="True" Padding="16,6" Margin="0,0,8,0" />
+      <Button Content="Create" IsDefault="True" Padding="16,6" Click="OnCreate" />
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -21,6 +21,19 @@ if (command == "serve")
     return await SignInService.RunAsync(stop.Token);
 }
 
+if (command is "msi-install" or "msi-uninstall")
+{
+    // Face sign-in MSI custom actions (run as SYSTEM): the SYSTEM task, and complete removal on uninstall.
+    try
+    {
+        return command == "msi-install" ? Installation.InstallTask() : Installation.Uninstall();
+    }
+    catch (Exception)
+    {
+        return 1; // the MSI ignores the result: a failure never blocks install or removal
+    }
+}
+
 if (command is "help" or "-h" or "--help")
 {
     Console.WriteLine("IrisAura face sign-in: setup | status | test | remove   (run from an administrator terminal)");
