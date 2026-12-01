@@ -44,6 +44,17 @@ public sealed class FaceSignInTests
     }
 
     [Fact]
+    public void Enrolment_frame_gap_never_overflows_and_waits_between_views()
+    {
+        var gap = TimeSpan.FromMilliseconds(250);
+
+        FaceCheck.TooSoon(TimeSpan.FromMilliseconds(400), lastUsed: null, gap).Should().BeFalse("the first view is taken at once");
+        FaceCheck.TooSoon(TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(400), gap).Should().BeTrue();
+        FaceCheck.TooSoon(TimeSpan.FromMilliseconds(700), TimeSpan.FromMilliseconds(400), gap).Should().BeFalse();
+        FaceCheck.TooSoon(TimeSpan.MaxValue, TimeSpan.Zero, null).Should().BeFalse("sign-in checks have no gap");
+    }
+
+    [Fact]
     public void Data_lives_in_programdata_not_in_a_user_profile() =>
         SignInStore.Folder.Should().StartWith(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData));
 }

@@ -104,6 +104,13 @@ public static class FaceCheck
     }
 
     /// <summary>
+    /// Whether a frame must wait for the minimum gap since the last used one. No frame used yet → never too soon.
+    /// (Owner report 2026-12-01: starting from TimeSpan.MinValue made "elapsed − last" overflow on the first frame.)
+    /// </summary>
+    internal static bool TooSoon(TimeSpan elapsed, TimeSpan? lastUsed, TimeSpan? minInterval) =>
+        minInterval is { } gap && lastUsed is { } used && elapsed - used < gap;
+
+    /// <summary>
     /// Opens the camera and feeds embeddings of good frames to <paramref name="onEmbedding"/> until it returns true or the
     /// time is up. Returns true/false, or <see langword="null"/> when the camera could not be opened.
     /// </summary>
@@ -127,13 +134,13 @@ public static class FaceCheck
             using var embedder = new FaceEmbedder();
             var clock = Stopwatch.StartNew();
             CameraFrame? last = null;
-            var lastUsed = TimeSpan.MinValue;
+            TimeSpan? lastUsed = null;
             var skipUntil = TimeSpan.FromMilliseconds(300); // auto-exposure settles over the first frames (Phase 0B)
             while (clock.Elapsed < timeout && !ct.IsCancellationRequested)
             {
                 var frame = Volatile.Read(ref latest);
                 if (frame is null || ReferenceEquals(frame, last) || clock.Elapsed < skipUntil
-                    || (minInterval is { } gap && clock.Elapsed - lastUsed < gap))
+                    || TooSoon(clock.Elapsed, lastUsed, minInterval))
                 {
                     await Task.Delay(15, ct).ConfigureAwait(false);
                     continue;
