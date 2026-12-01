@@ -115,8 +115,12 @@ public sealed class SystemProviderTests
     // ---------------------------------------------------------------- Bluetooth
 
     [Theory]
-    [InlineData(0x240404u, DeviceCategory.Audio)] // wearable headset
+    [InlineData(0x240404u, DeviceCategory.Headset)] // wearable headset
+    [InlineData(0x200408u, DeviceCategory.Headset)] // hands-free
     [InlineData(0x200418u, DeviceCategory.Audio)] // headphones
+    [InlineData(0x240414u, DeviceCategory.Speaker)] // loudspeaker
+    [InlineData(0x000704u, DeviceCategory.Watch)] // wearable: wristwatch
+    [InlineData(0x000508u, DeviceCategory.Gamepad)] // peripheral: gamepad
     [InlineData(0x000540u, DeviceCategory.Keyboard)]
     [InlineData(0x000580u, DeviceCategory.Mouse)]
     [InlineData(0x0005C0u, DeviceCategory.Keyboard)] // combo keyboard/pointer
@@ -128,9 +132,12 @@ public sealed class SystemProviderTests
     [Theory]
     [InlineData((ushort)0x03C1, DeviceCategory.Keyboard)]
     [InlineData((ushort)0x03C2, DeviceCategory.Mouse)]
-    [InlineData((ushort)0x0941, DeviceCategory.Audio)] // earbud
+    [InlineData((ushort)0x0941, DeviceCategory.Earbuds)] // earbud
+    [InlineData((ushort)0x0942, DeviceCategory.Headset)] // headset
     [InlineData((ushort)0x0943, DeviceCategory.Audio)] // headphones
-    [InlineData((ushort)0x0841, DeviceCategory.Audio)] // speaker
+    [InlineData((ushort)0x0841, DeviceCategory.Speaker)] // speaker
+    [InlineData((ushort)0x00C1, DeviceCategory.Watch)] // watch
+    [InlineData((ushort)0x03C4, DeviceCategory.Gamepad)] // gamepad
     [InlineData((ushort)0x0040, DeviceCategory.Phone)]
     [InlineData((ushort)0x0080, DeviceCategory.Other)] // computer
     [InlineData((ushort)0x0000, DeviceCategory.Other)]
@@ -144,15 +151,70 @@ public sealed class SystemProviderTests
         plain.Kind.Should().Be(ActivityKind.Bluetooth);
         plain.Compact.LeadingGlyph.Should().Be("Aura.Glyph.Headphones");
         plain.Compact.TrailingText.Should().Be("Connected");
-        plain.Expanded!.Subtitle.Should().Be("Connected");
+        plain.Expanded!.Subtitle.Should().Be("Connected · Bluetooth");
 
         var withBattery = BluetoothActivities.Connected("Desk Headset", DeviceCategory.Audio, 90);
         withBattery.Compact.TrailingText.Should().Be("90%");
-        withBattery.Expanded!.Subtitle.Should().Be("Connected · 90% battery");
+        withBattery.Expanded!.Subtitle.Should().Be("Bluetooth · 90% battery");
         withBattery.AccessibleText.Should().Contain("battery 90 percent");
 
         BluetoothActivities.Connected("  ", DeviceCategory.Other, null).Expanded!.Title.Should().Be("Bluetooth device");
         BluetoothActivities.Connected("Mouse", DeviceCategory.Mouse, null).Compact.LeadingGlyph.Should().Be("Aura.Glyph.Mouse");
+    }
+
+    [Theory]
+    [InlineData(DeviceCategory.Headset, "Galaxy Buds2 Pro", DeviceCategory.Earbuds)]
+    [InlineData(DeviceCategory.Audio, "My Pods", DeviceCategory.Earbuds)]
+    [InlineData(DeviceCategory.Headset, "WH-1000XM5", DeviceCategory.Headset)]
+    [InlineData(DeviceCategory.Phone, "Buds phone", DeviceCategory.Phone)] // only audio kinds are refined
+    [InlineData(DeviceCategory.Audio, null, DeviceCategory.Audio)]
+    public void Earbuds_are_recognised_by_name_among_audio_devices(DeviceCategory category, string? name, DeviceCategory expected) =>
+        BluetoothActivities.Refine(category, name).Should().Be(expected);
+
+    [Theory]
+    [InlineData(DeviceCategory.Earbuds, "Aura.Glyph.Earbuds")]
+    [InlineData(DeviceCategory.Headset, "Aura.Glyph.Headset")]
+    [InlineData(DeviceCategory.Speaker, "Aura.Glyph.Speaker")]
+    [InlineData(DeviceCategory.Gamepad, "Aura.Glyph.Gamepad")]
+    [InlineData(DeviceCategory.Watch, "Aura.Glyph.Watch")]
+    [InlineData(DeviceCategory.Phone, "Aura.Glyph.Phone")]
+    public void Each_device_kind_has_its_own_glyph(DeviceCategory category, string glyph) =>
+        BluetoothActivities.GlyphFor(category).Should().Be(glyph);
+
+    [Theory]
+    [InlineData(3, "HDAUDIO", "Headphones (Realtek(R) Audio)", DeviceCategory.Audio, DeviceConnection.Wired)]
+    [InlineData(5, "USB", "Headset Earphone (USB Audio)", DeviceCategory.Headset, DeviceConnection.Usb)]
+    [InlineData(3, "USB", "In-Ear Earphones (USB-C)", DeviceCategory.Earbuds, DeviceConnection.Usb)]
+    [InlineData(3, "BTHENUM", "Headphones (Buds)", null, null)] // Bluetooth: the Bluetooth provider announces it
+    [InlineData(5, "BTHHFENUM", "Headset (Buds Hands-Free)", null, null)]
+    [InlineData(1, "HDAUDIO", "Speakers (Realtek(R) Audio)", null, null)] // laptop speakers: not announced
+    [InlineData(10, "HDAUDIO", "Unknown", null, null)]
+    public void Wired_audio_endpoints_are_classified(int formFactor, string? enumerator, string friendlyName,
+        DeviceCategory? category, DeviceConnection? connection)
+    {
+        var result = WiredAudioRules.Classify(formFactor, enumerator, friendlyName);
+
+        if (category is null)
+        {
+            result.Should().BeNull();
+        }
+        else
+        {
+            result!.Value.Category.Should().Be(category.Value);
+            result.Value.Connection.Should().Be(connection!.Value);
+        }
+    }
+
+    [Fact]
+    public void Wired_banner_says_how_it_is_connected()
+    {
+        var spec = WiredAudioRules.Banner(DeviceCategory.Audio, DeviceConnection.Wired);
+
+        spec.Id.Should().Be(WiredAudioRules.ActivityId);
+        spec.Expanded!.Title.Should().Be("Headphones");
+        spec.Expanded.Subtitle.Should().Be("Connected · Wired");
+        spec.Compact.LeadingGlyph.Should().Be("Aura.Glyph.Headphones");
+        ((BluetoothDeviceInfo)spec.View!).Connection.Should().Be(DeviceConnection.Wired);
     }
 
     [Fact]

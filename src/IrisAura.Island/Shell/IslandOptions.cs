@@ -27,6 +27,15 @@ public sealed class IslandOptions
     /// <summary>Glass look (ADR 0015): translucent pill tinted with the activity's colour; off = the solid black pill.</summary>
     public bool Glass { get; set; } = true;
 
+    /// <summary>
+    /// Side island with privacy and activity icons (owner request 2026-12-01). Off in the blueprint defaults the self-test
+    /// measures against; on by default in user settings.
+    /// </summary>
+    public bool SideIsland { get; set; }
+
+    /// <summary>Open the notification panel when the pointer rests at the screen's right edge (user setting, default on).</summary>
+    public bool NotificationEdge { get; set; }
+
     /// <summary>Copies the persisted user settings into these options (startup and the settings window).</summary>
     public void Apply(Engine.IslandSettings settings)
     {
@@ -41,6 +50,8 @@ public sealed class IslandOptions
         };
         AutoHideWhenIdle = settings.AutoHideWhenIdle;
         Glass = settings.GlassAppearance;
+        SideIsland = settings.SideIsland;
+        NotificationEdge = settings.NotificationEdge;
     }
 
     /// <summary>Hover delay before expanding (100–500 ms in settings; 150 ms default).</summary>

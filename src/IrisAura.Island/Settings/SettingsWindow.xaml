@@ -69,6 +69,11 @@
         <RadioButton x:Name="MonitorCursor" GroupName="Monitor" Content="The display with the mouse pointer" Checked="OnShellChanged" />
       </WrapPanel>
       <CheckBox x:Name="Glass" Content="Glass look, tinted with each app's own colour" Checked="OnShellChanged" Unchecked="OnShellChanged" />
+      <CheckBox x:Name="SideIslandBox" Content="Show camera, microphone and activity icons in a small island on the right" Checked="OnShellChanged" Unchecked="OnShellChanged" />
+      <CheckBox x:Name="EdgeBox" Content="Open the notification panel when the pointer rests at the right edge of the screen" Checked="OnShellChanged" Unchecked="OnShellChanged" />
+      <TextBlock Text="Panel (hover the Island)" Style="{StaticResource Note}" Margin="0,10,0,2" />
+      <CheckBox x:Name="PanelCalendarBox" Content="Show the calendar" Checked="OnShellChanged" Unchecked="OnShellChanged" />
+      <CheckBox x:Name="PanelMirrorBox" Content="Show the camera mirror" Checked="OnShellChanged" Unchecked="OnShellChanged" />
       <CheckBox x:Name="AutoHide" Content="Shrink to a thin line when there is nothing to show" Checked="OnShellChanged" Unchecked="OnShellChanged" />
       <CheckBox x:Name="OverFullscreen" Content="Show over full-screen apps, video and games" Checked="OnShellChanged" Unchecked="OnShellChanged" />
       <CheckBox x:Name="HideInFront" Content="Hide an activity while its own app is in front" Checked="OnShellChanged" Unchecked="OnShellChanged" />

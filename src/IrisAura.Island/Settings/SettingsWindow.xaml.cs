@@ -111,6 +111,10 @@ public partial class SettingsWindow : Window
         var s = _context.Get();
         (s.Monitor == "FollowCursor" ? MonitorCursor : MonitorPrimary).IsChecked = true;
         Glass.IsChecked = s.GlassAppearance;
+        SideIslandBox.IsChecked = s.SideIsland;
+        EdgeBox.IsChecked = s.NotificationEdge;
+        PanelCalendarBox.IsChecked = s.PanelCalendar;
+        PanelMirrorBox.IsChecked = s.PanelCameraMirror;
         AutoHide.IsChecked = s.AutoHideWhenIdle;
         NotifyHide.IsChecked = s.NotificationsHideContent;
         NotifyDuringQuiet.IsChecked = s.NotificationsDuringWindowsQuiet;
@@ -177,6 +181,10 @@ public partial class SettingsWindow : Window
         {
             Monitor = monitor,
             GlassAppearance = Glass.IsChecked == true,
+            SideIsland = SideIslandBox.IsChecked == true,
+            NotificationEdge = EdgeBox.IsChecked == true,
+            PanelCalendar = PanelCalendarBox.IsChecked == true,
+            PanelCameraMirror = PanelMirrorBox.IsChecked == true,
             AutoHideWhenIdle = AutoHide.IsChecked == true,
             ShowOverFullscreen = OverFullscreen.IsChecked == true,
             HideWhenSourceAppInFront = HideInFront.IsChecked == true,

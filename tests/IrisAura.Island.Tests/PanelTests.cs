@@ -213,12 +213,12 @@ public sealed class PanelTests
         view.Glyph.Should().Be("Aura.Glyph.Headphones");
         view.HasBattery.Should().BeTrue();
         view.BatteryFraction.Should().BeApproximately(0.8, 1e-9);
-        view.Status.Should().Be("Connected · 80%");
+        view.Status.Should().Be("Bluetooth · 80%");
 
         manager.Start("bluetooth", BluetoothActivities.Connected("Desk Headset", DeviceCategory.Audio, null));
         view.Apply(manager.Find(BluetoothActivities.ActivityId)!);
         view.HasBattery.Should().BeFalse();
-        view.Status.Should().Be("Connected");
+        view.Status.Should().Be("Connected · Bluetooth");
         view.BatteryFraction.Should().Be(1, "a full faint ring when the level is unknown");
     }
 

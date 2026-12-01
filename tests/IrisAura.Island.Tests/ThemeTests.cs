@@ -77,6 +77,11 @@ public sealed class ThemeTests
     [InlineData("Aura.Glyph.Camera")]
     [InlineData("Aura.Glyph.Call")]
     [InlineData("Aura.Glyph.Bell")]
+    [InlineData("Aura.Glyph.Earbuds")]
+    [InlineData("Aura.Glyph.Headset")]
+    [InlineData("Aura.Glyph.Speaker")]
+    [InlineData("Aura.Glyph.Gamepad")]
+    [InlineData("Aura.Glyph.Watch")]
     [InlineData("Aura.Glyph.Close")]
     public void Glyph_fits_the_24_unit_design_grid(string key)
     {

@@ -22,18 +22,25 @@ public enum ExpandedKind
     Generic,
 }
 
-/// <summary>Size of the pill and the optional split bubble, in DIPs at 100 % scale.</summary>
+/// <summary>
+/// Size of the pill, the optional split bubble and the optional side island (activity and privacy icons, owner request
+/// 2026-12-01), in DIPs at 100 % scale. The pill, bubble and side island are centred together.
+/// </summary>
 public readonly record struct PillGeometry(
     double Width,
     double Height,
     double CornerRadius,
     double BubbleSize = 0,
-    double BubbleGap = 0)
+    double BubbleGap = 0,
+    double SideWidth = 0,
+    double SideGap = 0)
 {
-    /// <summary>Width of pill plus gap plus bubble.</summary>
-    public double TotalWidth => Width + (BubbleSize > 0 ? BubbleGap + BubbleSize : 0);
+    /// <summary>Width of pill plus gap plus bubble plus gap plus side island.</summary>
+    public double TotalWidth => Width + (BubbleSize > 0 ? BubbleGap + BubbleSize : 0) + (SideWidth > 0 ? SideGap + SideWidth : 0);
 
     public bool HasBubble => BubbleSize > 0.5;
+
+    public bool HasSide => SideWidth > 0.5;
 }
 
 /// <summary>
@@ -68,6 +75,16 @@ public static class IslandLayout
     public const double HotZone = 6;
 
     public const double SplitGap = 8;
+
+    /// <summary>Side island (owner request 2026-12-01): height, gap to the pill, icon slot and padding.</summary>
+    public const double SideHeight = 32;
+    public const double SideGap = 8;
+    public const double SideIconSlot = 24;
+    public const double SideIconSpacing = 6;
+    public const double SidePadding = 10;
+
+    /// <summary>At most this many icons; more show as the first ones plus "+N".</summary>
+    public const int SideMaxIcons = 4;
     public const double BubbleSize = 36;
     public const double GenericExpandedMin = 120;
     public const double GenericExpandedMax = 200;
@@ -83,6 +100,18 @@ public static class IslandLayout
 
     /// <summary>Dashboard panel (§8.13A): tabs, now card, calendar strip, camera mirror / file tray.</summary>
     public static PillGeometry Dashboard { get; } = new(640, 224, 36);
+
+    /// <summary>Dashboard panel without the calendar and camera mirror cards (owner request 2026-12-01; the default).</summary>
+    public static PillGeometry DashboardCompact { get; } = new(460, 224, 36);
+
+    /// <summary>Width of the side island for <paramref name="icons"/> slots (0 = none).</summary>
+    public static double SideWidth(int icons) => icons <= 0
+        ? 0
+        : (2 * SidePadding) + (Math.Min(icons, SideMaxIcons) * SideIconSlot) + ((Math.Min(icons, SideMaxIcons) - 1) * SideIconSpacing);
+
+    /// <summary><paramref name="g"/> with a side island for <paramref name="icons"/> slots (or none).</summary>
+    public static PillGeometry WithSide(PillGeometry g, int icons) =>
+        icons <= 0 ? g with { SideWidth = 0, SideGap = 0 } : g with { SideWidth = SideWidth(icons), SideGap = SideGap };
 
     public static PillGeometry ExpandedGeneric(double height) =>
         new(400, Math.Clamp(height, GenericExpandedMin, GenericExpandedMax), 32);
@@ -103,6 +132,25 @@ public static class IslandLayout
     {
         var left = (windowWidth - g.TotalWidth) / 2;
         return new Rect(left, TopInset, Math.Max(0, g.Width), Math.Max(0, g.Height));
+    }
+
+    /// <summary>
+    /// Side island rectangle in window DIPs, or <see langword="null"/> without one: after the pill (and bubble), centred
+    /// on the pill's first row.
+    /// </summary>
+    public static Rect? SideRect(PillGeometry g, double windowWidth = WindowWidth)
+    {
+        if (!g.HasSide)
+        {
+            return null;
+        }
+
+        var pill = PillRect(g, windowWidth);
+        var right = BubbleRect(g, windowWidth) is { } bubble ? bubble.Right : pill.Right;
+        var row = Math.Min(g.Height, Compact.Height);
+        var height = Math.Min(SideHeight, Math.Max(g.Height, SideHeight));
+        var top = TopInset + Math.Max(0, (row - height) / 2);
+        return new Rect(right + g.SideGap, top, g.SideWidth, height);
     }
 
     /// <summary>Bubble rectangle in window DIPs, or <see langword="null"/> without a bubble.</summary>

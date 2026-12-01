@@ -24,6 +24,8 @@ public sealed class DashboardView : ObservableObject, IIslandActivityView
     private bool _visible;
     private CalendarStrip _calendar;
     private string? _privacySummary;
+    private bool _showCalendar = true;
+    private bool _showMirror = true;
 
     public DashboardView(FileShelfView shelf, CameraMirrorView mirror, Func<DateTime>? today = null)
     {
@@ -47,6 +49,49 @@ public sealed class DashboardView : ObservableObject, IIslandActivityView
     public CameraMirrorView Mirror { get; }
 
     public CalendarStrip Calendar => _calendar;
+
+    /// <summary>Calendar card shown (Settings; off by default since 2026-12-01).</summary>
+    public bool ShowCalendar
+    {
+        get => _showCalendar;
+        set
+        {
+            if (SetProperty(ref _showCalendar, value))
+            {
+                OnColumnsChanged();
+            }
+        }
+    }
+
+    /// <summary>Camera mirror card shown (Settings; off by default since 2026-12-01). Hiding it switches the mirror off.</summary>
+    public bool ShowMirror
+    {
+        get => _showMirror;
+        set
+        {
+            if (SetProperty(ref _showMirror, value))
+            {
+                if (!value && Mirror.IsEnabled)
+                {
+                    Mirror.SetEnabled(false);
+                }
+
+                Mirror.SetShown(value && _visible && _tab == PanelTab.Island);
+                OnColumnsChanged();
+            }
+        }
+    }
+
+    public System.Windows.GridLength CalendarColumn => new(_showCalendar ? 148 : 0);
+
+    public System.Windows.GridLength CalendarGap => new(_showCalendar ? 12 : 0);
+
+    public System.Windows.GridLength MirrorColumn => new(_showMirror ? 104 : 0);
+
+    public System.Windows.GridLength MirrorGap => new(_showMirror ? 12 : 0);
+
+    /// <summary>Panel size: narrower without the calendar and mirror cards.</summary>
+    public PillGeometry Geometry => _showCalendar || _showMirror ? IslandLayout.Dashboard : IslandLayout.DashboardCompact;
 
     public RelayCommand ShowIslandCommand { get; }
 
@@ -153,8 +198,17 @@ public sealed class DashboardView : ObservableObject, IIslandActivityView
 
         var island = visible && _tab == PanelTab.Island;
         Show(_now, island);
-        Mirror.SetShown(island);
+        Mirror.SetShown(island && _showMirror);
         OnPropertyChanged(nameof(IsVisible));
+    }
+
+    private void OnColumnsChanged()
+    {
+        OnPropertyChanged(nameof(CalendarColumn));
+        OnPropertyChanged(nameof(CalendarGap));
+        OnPropertyChanged(nameof(MirrorColumn));
+        OnPropertyChanged(nameof(MirrorGap));
+        OnPropertyChanged(nameof(Geometry));
     }
 
     private static void Show(IIslandActivityView? view, bool shown)
@@ -176,6 +230,6 @@ public sealed class DashboardView : ObservableObject, IIslandActivityView
             Show(_now, island);
         }
 
-        Mirror.SetShown(island);
+        Mirror.SetShown(island && _visible && _showMirror);
     }
 }

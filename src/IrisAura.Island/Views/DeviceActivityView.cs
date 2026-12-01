@@ -28,7 +28,10 @@ public sealed class DeviceActivityView : ObservableObject, IActivityViewModel
     /// <summary>Battery 0–1 for the ring; a full faint ring when unknown.</summary>
     public double BatteryFraction => (_device.BatteryPercent ?? 100) / 100.0;
 
-    public string Status => _device.BatteryPercent is { } b ? $"Connected · {b}%" : "Connected";
+    /// <summary>"Bluetooth · 80%", "Connected · Wired" (owner request 2026-12-01: show how it is connected).</summary>
+    public string Status => _device.BatteryPercent is { } b
+        ? $"{BluetoothActivities.ConnectionText(_device.Connection)} · {b}%"
+        : $"Connected · {BluetoothActivities.ConnectionText(_device.Connection)}";
 
     public string AccessibleDescription => _accessible ?? $"{Name} connected";
 

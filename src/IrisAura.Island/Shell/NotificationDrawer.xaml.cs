@@ -54,6 +54,46 @@ public partial class NotificationDrawer : Window
     /// <summary>Whether Windows accepted the acrylic backdrop (diagnostics).</summary>
     public bool HasBackdrop => _backdrop;
 
+    /// <summary>
+    /// Closes the drawer once the pointer has been away from it (and the screen edge it came from) for 0.7 s, unless the
+    /// user is typing in it. Used when the screen edge opened it, which may not give it the focus.
+    /// </summary>
+    public void CloseWhenPointerLeaves()
+    {
+        TimeSpan? awaySince = null;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, Dispatcher)
+        {
+            Interval = TimeSpan.FromMilliseconds(120),
+        };
+        timer.Tick += (_, _) =>
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == 0)
+            {
+                return;
+            }
+
+            var rect = Win32Shell.WindowRect(hwnd);
+            var (x, y) = Win32Shell.CursorPosition();
+            var over = x >= rect.Left && y >= rect.Top && y < rect.Bottom; // includes the strip up to the screen edge
+            if (over || IsKeyboardFocusWithin)
+            {
+                awaySince = null;
+                return;
+            }
+
+            awaySince ??= clock.Elapsed;
+            if (clock.Elapsed - awaySince.Value > TimeSpan.FromMilliseconds(700))
+            {
+                timer.Stop();
+                Close();
+            }
+        };
+        Closed += (_, _) => timer.Stop();
+        timer.Start();
+    }
+
     /// <summary>Shows the drawer at the right edge of <paramref name="monitor"/> and gives it the focus.</summary>
     public void ShowOn(MonitorDescriptor monitor)
     {

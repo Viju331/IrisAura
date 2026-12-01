@@ -40,6 +40,21 @@ public sealed record IslandSettings
     /// <summary>Glass look: translucent pill tinted with the activity's colour (ADR 0015); off = the solid black pill.</summary>
     public bool GlassAppearance { get; init; } = true;
 
+    /// <summary>
+    /// Side island (owner request 2026-12-01): camera / microphone in use and every running activity's icon in a small
+    /// island to the right of the main one; the main island keeps the text.
+    /// </summary>
+    public bool SideIsland { get; init; } = true;
+
+    /// <summary>Resting the pointer at the right edge of the screen opens the notification panel (owner request 2026-12-01).</summary>
+    public bool NotificationEdge { get; init; } = true;
+
+    /// <summary>Calendar card in the panel (off by default since 2026-12-01).</summary>
+    public bool PanelCalendar { get; init; }
+
+    /// <summary>Camera mirror card in the panel (off by default since 2026-12-01).</summary>
+    public bool PanelCameraMirror { get; init; }
+
     /// <summary>Notifications on the Island show "New notification" instead of their title and text.</summary>
     public bool NotificationsHideContent { get; init; }
 

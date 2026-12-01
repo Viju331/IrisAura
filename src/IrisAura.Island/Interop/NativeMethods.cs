@@ -49,6 +49,13 @@ internal static unsafe partial class NativeMethods
     // Monitors
     public const uint MONITOR_DEFAULTTOPRIMARY = 0x00000001;
     public const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
+    public const uint MONITOR_DEFAULTTONULL = 0x00000000;
+    public const int VK_LBUTTON = 0x01;
+    public const int VK_RBUTTON = 0x02;
+
+    /// <summary>Reads whether a mouse button is down (documented; used only to ignore the screen edge while dragging).</summary>
+    [LibraryImport("user32.dll")]
+    public static partial short GetAsyncKeyState(int key);
     public const uint MONITORINFOF_PRIMARY = 0x00000001;
     public const int MDT_EFFECTIVE_DPI = 0;
 

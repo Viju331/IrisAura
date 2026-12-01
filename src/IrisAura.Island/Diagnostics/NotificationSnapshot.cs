@@ -55,6 +55,9 @@ internal static class NotificationSnapshot
         var solid = Pill(view, templates, 300, 120, glass: false);
         stage.Children.Add(solid);
 
+        // Compact pill (text only) with the side island: camera and microphone in use, a timer (owner request 2026-12-01).
+        stage.Children.Add(SidePair(templates));
+
         // Drawer.
         var model = new NotificationDrawerViewModel(_ => { }, _ => { }, _ => { });
         model.Update(items, NotificationPrefs.Default, NotificationAccess.Allowed, running: true, now);
@@ -120,6 +123,65 @@ internal static class NotificationSnapshot
             VerticalAlignment = VerticalAlignment.Center,
         });
         return grid;
+    }
+
+    private static FrameworkElement SidePair(ResourceDictionary templates)
+    {
+        var compact = IslandLayout.WithSide(IslandLayout.Compact, 3);
+        var host = new Canvas { Width = IslandLayout.WindowWidth, Height = 60, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(60, 210, 0, 0) };
+        var pill = IslandLayout.PillRect(compact);
+        var side = IslandLayout.SideRect(compact)!.Value;
+        var pillBorder = new Border
+        {
+            Width = pill.Width,
+            Height = pill.Height,
+            CornerRadius = new CornerRadius(pill.Height / 2),
+            Background = (Brush)Application.Current.FindResource("Aura.Glass"),
+            BorderBrush = (Brush)Application.Current.FindResource("Aura.Glass.Edge"),
+            BorderThickness = new Thickness(1),
+            Child = new Grid
+            {
+                Children =
+                {
+                    new TextBlock { Text = "Timer", Foreground = (Brush)Application.Current.FindResource("Aura.Frost"), FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(18, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = "4:59", Foreground = (Brush)Application.Current.FindResource("Aura.Frost"), FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(0, 0, 16, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center },
+                },
+            },
+        };
+        Canvas.SetLeft(pillBorder, pill.Left);
+        Canvas.SetTop(pillBorder, pill.Top);
+        host.Children.Add(pillBorder);
+
+        IReadOnlyList<SideIcon> icons =
+        [
+            new("privacy:camera", SideIconBuilder.CameraGlyph, "Aura.Cyan", "Camera in use", true),
+            new("privacy:mic", SideIconBuilder.MicGlyph, "Aura.Violet", "Microphone in use", true),
+            new("timer", "Aura.Glyph.Timer", "Aura.Frost", "Timer", false),
+        ];
+        var views = SideIconView.Merge([], icons, reducedMotion: true, key => (Brush)Application.Current.FindResource(key));
+        var list = new ItemsControl
+        {
+            ItemsSource = views,
+            ItemTemplate = (DataTemplate)templates["SideIconTemplate"],
+            ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(StackPanel)) { }),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        ((FrameworkElementFactory)list.ItemsPanel.VisualTree).SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+        var sideBorder = new Border
+        {
+            Width = side.Width,
+            Height = side.Height,
+            CornerRadius = new CornerRadius(side.Height / 2),
+            Background = (Brush)Application.Current.FindResource("Aura.Glass"),
+            BorderBrush = (Brush)Application.Current.FindResource("Aura.Glass.Edge"),
+            BorderThickness = new Thickness(1),
+            Child = list,
+        };
+        Canvas.SetLeft(sideBorder, side.Left);
+        Canvas.SetTop(sideBorder, side.Top);
+        host.Children.Add(sideBorder);
+        return host;
     }
 
     /// <summary>A plain rounded square in one colour (sample app icon; no third-party artwork).</summary>

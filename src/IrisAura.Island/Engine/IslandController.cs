@@ -117,6 +117,12 @@ public sealed class IslandController : IDisposable
     /// </summary>
     public bool NotificationsDuringWindowsQuiet { get; set; }
 
+    /// <summary>
+    /// Side island (owner request 2026-12-01): privacy and activity icons go to a small island at the right, so the split
+    /// bubble is not used (its activity's icon is in the side island; the wheel still cycles).
+    /// </summary>
+    public bool SideIsland { get; set; }
+
     public bool IsHiddenByUser => _state.HiddenUntil is { } until && until > _time.GetUtcNow();
 
     /// <summary>
@@ -225,6 +231,11 @@ public sealed class IslandController : IDisposable
         Layout = PriorityArbiter.Arrange(new ArbiterInput(
             _manager.Activities, now, QuietMode || (ShellQuietTime && !NotificationsDuringWindowsQuiet), _preference, HideWhenSourceAppInFront ? _foreground : null));
         var presentation = ToPresentation(Layout);
+        if (SideIsland && presentation.State == IslandBaseState.Split)
+        {
+            presentation = new IslandPresentation(IslandBaseState.Compact, presentation.Primary);
+        }
+
         if (_dashboard is not null)
         {
             _dashboard.Now = Layout.Main is { } main ? ViewFor(main) : null;
@@ -238,6 +249,7 @@ public sealed class IslandController : IDisposable
             _dashboard.PrivacySummary = privacy.Count == 0 ? null : string.Join(" · ", privacy);
         }
 
+        _window.SetSideIcons(SideIsland ? SideIconBuilder.Build(Layout, _dashboard?.Mirror.IsCameraActive == true) : []);
         _window.SetPresentation(presentation);
 
         // The Island's own camera mirror counts as camera use (§8.13A: the privacy indicator is on while it shows).

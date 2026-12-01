@@ -28,6 +28,8 @@ public sealed class MorphController
     private readonly Spring _radius;
     private readonly Spring _bubbleSize;
     private readonly Spring _bubbleGap;
+    private readonly Spring _sideWidth;
+    private readonly Spring _sideGap;
 
     private double _heightLagRemaining;
     private double _pendingHeight;
@@ -43,6 +45,8 @@ public sealed class MorphController
         _radius = new Spring(initial.CornerRadius, SpringParameters.Collapse);
         _bubbleSize = new Spring(initial.BubbleSize, SpringParameters.Collapse);
         _bubbleGap = new Spring(initial.BubbleGap, SpringParameters.Collapse);
+        _sideWidth = new Spring(initial.SideWidth, SpringParameters.Collapse);
+        _sideGap = new Spring(initial.SideGap, SpringParameters.Collapse);
         Target = initial;
         _pendingHeight = initial.Height;
     }
@@ -54,7 +58,9 @@ public sealed class MorphController
         Math.Max(0, _height.Value),
         Math.Max(0, _radius.Value),
         Math.Max(0, _bubbleSize.Value),
-        Math.Max(0, _bubbleGap.Value));
+        Math.Max(0, _bubbleGap.Value),
+        Math.Max(0, _sideWidth.Value),
+        Math.Max(0, _sideGap.Value));
 
     public bool ReducedMotion { get; set; }
 
@@ -73,7 +79,7 @@ public sealed class MorphController
     /// <summary>True while geometry or content is still animating.</summary>
     public bool IsAnimating =>
         !_width.IsAtRest || !_height.IsAtRest || !_radius.IsAtRest || !_bubbleSize.IsAtRest || !_bubbleGap.IsAtRest
-        || _heightLagRemaining > 0 || _contentTransition;
+        || !_sideWidth.IsAtRest || !_sideGap.IsAtRest || _heightLagRemaining > 0 || _contentTransition;
 
     /// <summary>Fraction (0–1) of the size change completed since the last <see cref="MorphTo"/>.</summary>
     public double Progress
@@ -109,6 +115,8 @@ public sealed class MorphController
             _radius.SnapTo(target.CornerRadius);
             _bubbleSize.SnapTo(target.BubbleSize);
             _bubbleGap.SnapTo(target.BubbleGap);
+            _sideWidth.SnapTo(target.SideWidth);
+            _sideGap.SnapTo(target.SideGap);
             _heightLagRemaining = 0;
             _pendingHeight = target.Height;
         }
@@ -123,6 +131,8 @@ public sealed class MorphController
             _radius.Target = target.CornerRadius;
             _bubbleSize.Target = target.BubbleSize;
             _bubbleGap.Target = target.BubbleGap;
+            _sideWidth.Target = target.SideWidth;
+            _sideGap.Target = target.SideGap;
 
             // Width leads; height follows after the lag.
             _pendingHeight = target.Height;
@@ -150,6 +160,8 @@ public sealed class MorphController
         _radius.SnapTo(geometry.CornerRadius);
         _bubbleSize.SnapTo(geometry.BubbleSize);
         _bubbleGap.SnapTo(geometry.BubbleGap);
+        _sideWidth.SnapTo(geometry.SideWidth);
+        _sideGap.SnapTo(geometry.SideGap);
         _heightLagRemaining = 0;
         _pendingHeight = geometry.Height;
         _initialDistance = 0;
@@ -181,6 +193,8 @@ public sealed class MorphController
         _radius.Step(dt);
         _bubbleSize.Step(dt);
         _bubbleGap.Step(dt);
+        _sideWidth.Step(dt);
+        _sideGap.Step(dt);
 
         if (_contentTransition)
         {

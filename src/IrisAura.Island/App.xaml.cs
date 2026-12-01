@@ -339,6 +339,7 @@ public partial class App : Application
         Add(new BrightnessProvider());
         Add(new PowerProvider());
         Add(new BluetoothProvider());
+        Add(new WiredAudioProvider());
         Add(new PrivacyProvider(_capabilities));
         Add(_timers);
         Add(new DownloadsProvider());
@@ -378,6 +379,7 @@ public partial class App : Application
             TimerProviderId = TimerProvider.ProviderId,
             HideWhenSourceAppInFront = selfTestPath is not null || settings.HideWhenSourceAppInFront,
             NotificationsDuringWindowsQuiet = settings.NotificationsDuringWindowsQuiet,
+            SideIsland = _options.SideIsland,
         };
         _controller.HiddenProviders.Add(DebugActivityProvider.ProviderId);
         _controller.HiddenProviders.Add(NotificationProvider.ProviderId); // switched in Settings → Notifications
@@ -389,14 +391,22 @@ public partial class App : Application
         };
 
         // Dashboard panel (Phase 4B): file tray persisted next to the other state; camera mirror off unless switched on.
+        // Calendar and camera mirror cards: off unless switched on in Settings (owner request 2026-12-01); the self-test
+        // keeps both, as in the blueprint layout it measures.
+        var showMirror = selfTestPath is not null || settings.PanelCameraMirror;
         _controller.Dashboard = new DashboardView(
             new FileShelfView(new FileShelfStore(StatePath(FileShelfStore.DefaultPath, "shelf"))),
-            new CameraMirrorView(enabled: settings.CameraMirror && selfTestPath is null));
+            new CameraMirrorView(enabled: settings.CameraMirror && showMirror && selfTestPath is null))
+        {
+            ShowCalendar = selfTestPath is not null || settings.PanelCalendar,
+            ShowMirror = showMirror,
+        };
         _controller.QuitRequested += (_, _) => Shutdown(0);
         _controller.DebugPanelRequested += (_, _) => ShowDebugPanel();
         _controller.SettingsRequested += (_, _) => ShowSettings();
         _controller.NotificationsRequested += (_, _) => ToggleDrawer();
         _island.DrawerHotkeyPressed += (_, _) => ToggleDrawer();
+        _island.RightEdgeRested += (_, _) => ToggleDrawer(forceOpen: true, fromEdge: true);
         var timers = _timers;
         _controller.StartTimerRequested += (_, duration) => timers.StartTimer(duration);
         _island.TimerHotkeyPressed += (_, _) => timers.StartOrToggle();
@@ -526,7 +536,7 @@ public partial class App : Application
     }
 
     /// <summary>Opens the notification drawer at the right edge of the Island's display, or closes it.</summary>
-    private void ToggleDrawer(bool forceOpen = false)
+    private void ToggleDrawer(bool forceOpen = false, bool fromEdge = false)
     {
         if (_island is null || _notifications is null || _options is null)
         {
@@ -578,6 +588,12 @@ public partial class App : Application
             _drawer = null;
             _drawerModel = null;
         };
+        if (fromEdge)
+        {
+            // Opened by the screen edge, maybe without the focus: it closes when the pointer moves away.
+            _drawer.CloseWhenPointerLeaves();
+        }
+
         _drawer.ShowOn(_island.CurrentMonitor);
     }
 
@@ -620,6 +636,13 @@ public partial class App : Application
                 options.Apply(controller.Settings);
                 controller.HideWhenSourceAppInFront = controller.Settings.HideWhenSourceAppInFront;
                 controller.NotificationsDuringWindowsQuiet = controller.Settings.NotificationsDuringWindowsQuiet;
+                controller.SideIsland = options.SideIsland;
+                if (controller.Dashboard is { } dashboard)
+                {
+                    dashboard.ShowCalendar = controller.Settings.PanelCalendar;
+                    dashboard.ShowMirror = controller.Settings.PanelCameraMirror;
+                }
+
                 notifications?.SetPrefs(PrefsFrom(controller.Settings));
                 island.ApplyOptions();
                 controller.Refresh();

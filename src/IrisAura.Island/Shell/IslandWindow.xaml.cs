@@ -83,6 +83,11 @@ public partial class IslandWindow : Window
     private double _windowHeight = IslandLayout.WindowHeight;
     private bool _pinnedByDrag;
     private Views.IAccentSource? _accentSource;
+    private readonly System.Collections.ObjectModel.ObservableCollection<Views.SideIconView> _sideViews = [];
+    private int _sideCount;
+    private TimeSpan? _edgeSince;
+    private bool _edgeFired;
+    private static readonly TimeSpan EdgeDwell = TimeSpan.FromMilliseconds(450);
 
     public IslandWindow(IslandOptions options)
     {
@@ -165,6 +170,12 @@ public partial class IslandWindow : Window
 
     /// <summary>Ctrl+Alt+Shift+N: open or close the notification drawer (ADR 0015).</summary>
     public event EventHandler? DrawerHotkeyPressed;
+
+    /// <summary>The pointer rested at the right edge of the screen (opens the notification panel; owner request 2026-12-01).</summary>
+    public event EventHandler<MonitorDescriptor>? RightEdgeRested;
+
+    /// <summary>Icons in the side island now (diagnostics).</summary>
+    public int SideIconCount => _sideCount;
 
     /// <summary>The focus shortcut was pressed while the user had hidden the Island (show it again).</summary>
     public event EventHandler? HotkeyPressedWhileHidden;
@@ -383,6 +394,41 @@ public partial class IslandWindow : Window
     }
 
     /// <summary>
+    /// Side island icons (owner request 2026-12-01). Views of icons that stay are kept, so a running pulse does not
+    /// restart; the island grows or shrinks with the same springs as the pill.
+    /// </summary>
+    public void SetSideIcons(IReadOnlyList<Engine.SideIcon> icons)
+    {
+        var desired = Views.SideIconView.Merge(_sideViews, _options.SideIsland ? icons : [], IsReducedMotion, key => (Brush)FindResource(key));
+        for (var i = _sideViews.Count - 1; i >= 0; i--)
+        {
+            if (!desired.Contains(_sideViews[i]))
+            {
+                _sideViews.RemoveAt(i);
+            }
+        }
+
+        for (var i = 0; i < desired.Count; i++)
+        {
+            var at = _sideViews.IndexOf(desired[i]);
+            if (at < 0)
+            {
+                _sideViews.Insert(i, desired[i]);
+            }
+            else if (at != i)
+            {
+                _sideViews.Move(at, i);
+            }
+        }
+
+        if (desired.Count != _sideCount)
+        {
+            _sideCount = desired.Count;
+            UpdateVisual();
+        }
+    }
+
+    /// <summary>
     /// Microphone / camera in use (BLUEPRINT §8.6.7): small dots just past the trailing edge of the Island, drawn on
     /// whatever it shows (also when idle). Brand colours: microphone Aura.Violet, camera Aura.Cyan.
     /// </summary>
@@ -390,7 +436,7 @@ public partial class IslandWindow : Window
     {
         MicDot.Visibility = microphone ? Visibility.Visible : Visibility.Collapsed;
         CameraDot.Visibility = camera ? Visibility.Visible : Visibility.Collapsed;
-        PrivacyDots.Visibility = microphone || camera ? Visibility.Visible : Visibility.Collapsed;
+        PrivacyDots.Visibility = (microphone || camera) && !_options.SideIsland ? Visibility.Visible : Visibility.Collapsed;
         ApplyGeometry();
         StatusChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -533,6 +579,7 @@ public partial class IslandWindow : Window
 
         var now = _clock.Elapsed;
         var (x, y) = Win32Shell.CursorPosition();
+        CheckRightEdge(x, y, now);
 
         if (_options.Monitor == MonitorMode.FollowCursor)
         {
@@ -739,10 +786,11 @@ public partial class IslandWindow : Window
 
         var bubble = state == IslandVisualState.Split ? p.Secondary : null;
         var target = state == IslandVisualState.Expanded && Dashboard is not null
-            ? IslandLayout.Dashboard
-            : state == IslandVisualState.Idle && IsIdleLip
+            ? (Dashboard as Views.Panel.DashboardView)?.Geometry ?? IslandLayout.Dashboard
+            : state == IslandVisualState.Idle && IsIdleLip && _sideCount == 0
                 ? IslandLayout.IdleLip
                 : IslandLayout.For(state, p.Primary?.ExpandedKind ?? ExpandedKind.Media, p.Primary?.ExpandedHeight ?? 140);
+        target = IslandLayout.WithSide(target, state is IslandVisualState.Idle or IslandVisualState.Compact or IslandVisualState.Split ? _sideCount : 0);
 
         // The window grows before the panel opens and shrinks after it has closed (OnRendering).
         if (state == IslandVisualState.Expanded && Dashboard is not null)
@@ -1024,6 +1072,21 @@ public partial class IslandWindow : Window
             BubbleShadow.Visibility = Visibility.Collapsed;
         }
 
+        if (IslandLayout.SideRect(g, _windowWidth) is { } side)
+        {
+            SideIsland.Visibility = Visibility.Visible;
+            Canvas.SetLeft(SideIsland, side.Left + _shakeOffset);
+            Canvas.SetTop(SideIsland, side.Top);
+            SideIsland.Width = side.Width;
+            SideIsland.Height = side.Height;
+            SideIsland.CornerRadius = new CornerRadius(side.Height / 2);
+            SideIsland.Opacity = _sideCount == 0 ? 0 : Math.Clamp(side.Width / Math.Max(1, IslandLayout.SideWidth(_sideCount)), 0, 1);
+        }
+        else
+        {
+            SideIsland.Visibility = Visibility.Collapsed;
+        }
+
         if (PrivacyDots.Visibility == Visibility.Visible)
         {
             // Past the trailing edge (pill or bubble), centred on the first row so they never cover activity content.
@@ -1056,6 +1119,12 @@ public partial class IslandWindow : Window
         var fill = (Brush)FindResource(glass ? "Aura.Glass" : "Aura.Void");
         Pill.Background = fill;
         Bubble.Background = fill;
+        SideIsland.Background = fill;
+        SideIsland.BorderBrush = glass ? (Brush)FindResource("Aura.Glass.Edge") : Brushes.Transparent;
+        SideIconsList.ItemsSource ??= _sideViews;
+
+        // With the side island the compact pill shows text only; the icons are in the side island.
+        Resources["Island.CompactGlyphVisibility"] = _options.SideIsland ? Visibility.Collapsed : Visibility.Visible;
         Pill.BorderThickness = new Thickness(glass ? 1 : 1.5);
         GlassSheen.Visibility = glass ? Visibility.Visible : Visibility.Collapsed;
         if (!glass)
@@ -1064,6 +1133,39 @@ public partial class IslandWindow : Window
         }
 
         UpdateBorder();
+    }
+
+    /// <summary>
+    /// Right screen edge → notification panel (owner request 2026-12-01): the pointer rests on the last pixel column of
+    /// the rightmost display, in the middle 60 % of its height (not the corners, where close buttons and scroll arrows
+    /// are), for 450 ms, with no mouse button down (so dragging a scroll bar never opens it). Off in full screen.
+    /// </summary>
+    private void CheckRightEdge(int x, int y, TimeSpan now)
+    {
+        var atEdge = false;
+        if (_options.NotificationEdge && !_fullscreenHidden && !_userHidden && x != int.MinValue)
+        {
+            var monitor = Win32Shell.MonitorAt(x, y);
+            var b = monitor.Bounds;
+            atEdge = x >= b.Right - 1
+                && y >= b.Top + (b.Height / 5) && y <= b.Bottom - (b.Height / 5)
+                && MonitorFromPoint(new POINT { X = x + 2, Y = y }, MONITOR_DEFAULTTONULL) == 0
+                && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) == 0 && (GetAsyncKeyState(VK_RBUTTON) & 0x8000) == 0;
+            if (atEdge)
+            {
+                _edgeSince ??= now;
+                if (!_edgeFired && now - _edgeSince.Value >= EdgeDwell)
+                {
+                    _edgeFired = true;
+                    RightEdgeRested?.Invoke(this, monitor);
+                }
+
+                return;
+            }
+        }
+
+        _edgeSince = null;
+        _edgeFired = false;
     }
 
     private void SetAccentSource(Views.IAccentSource? source)

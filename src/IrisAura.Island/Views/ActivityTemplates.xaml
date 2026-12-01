@@ -13,9 +13,63 @@
   <views:GlyphKeyConverter x:Key="GlyphKey" />
   <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
   <views:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+  <!-- The Island window overrides this with Collapsed while the side island shows the activity icons. -->
+  <Visibility x:Key="Island.CompactGlyphVisibility">Visible</Visibility>
   <panel:ActivityTemplateSelector x:Key="NowTemplates" Prefix="Expanded" />
 
   <!-- Round icon button; Tag carries the glyph geometry. -->
+  <!-- ===== Side island icon (owner request 2026-12-01): glyph on a soft glow; pulsing ring while in use ===== -->
+  <DataTemplate x:Key="SideIconTemplate">
+    <Grid Width="24" Height="24" Margin="{Binding Margin}" AutomationProperties.Name="{Binding Name}">
+      <Ellipse x:Name="Ring" Stroke="{Binding Brush}" StrokeThickness="1.5" Opacity="0" RenderTransformOrigin="0.5,0.5"
+               Visibility="{Binding IsMore, Converter={StaticResource InverseBoolToVisibility}}">
+        <Ellipse.RenderTransform>
+          <ScaleTransform x:Name="RingScale" ScaleX="0.85" ScaleY="0.85" />
+        </Ellipse.RenderTransform>
+      </Ellipse>
+      <Ellipse x:Name="Glow" Fill="{Binding Brush}" Opacity="0.16" Margin="2"
+               Visibility="{Binding IsMore, Converter={StaticResource InverseBoolToVisibility}}" />
+      <Viewbox Width="14" Height="14" Visibility="{Binding IsMore, Converter={StaticResource InverseBoolToVisibility}}">
+        <Path Width="24" Height="24" Stretch="None" Fill="{Binding Brush}" Data="{Binding Glyph, Converter={StaticResource GlyphKey}}" />
+      </Viewbox>
+      <TextBlock Text="{Binding MoreText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Aura.Mist}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                 Visibility="{Binding IsMore, Converter={StaticResource BoolToVisibility}}" />
+    </Grid>
+    <DataTemplate.Triggers>
+      <!-- 20 fps is enough for a soft pulse and keeps the layered-window redraw cost low (BLUEPRINT 8.8). -->
+      <DataTrigger Binding="{Binding Pulse}" Value="Forever">
+        <DataTrigger.EnterActions>
+          <BeginStoryboard x:Name="PulseForever">
+            <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="20">
+              <DoubleAnimation Storyboard.TargetName="RingScale" Storyboard.TargetProperty="ScaleX" From="0.85" To="1.35" Duration="0:0:1.6" />
+              <DoubleAnimation Storyboard.TargetName="RingScale" Storyboard.TargetProperty="ScaleY" From="0.85" To="1.35" Duration="0:0:1.6" />
+              <DoubleAnimation Storyboard.TargetName="Ring" Storyboard.TargetProperty="Opacity" From="0.75" To="0" Duration="0:0:1.6" />
+              <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" From="0.32" To="0.12" Duration="0:0:1.6" />
+            </Storyboard>
+          </BeginStoryboard>
+        </DataTrigger.EnterActions>
+        <DataTrigger.ExitActions>
+          <StopStoryboard BeginStoryboardName="PulseForever" />
+        </DataTrigger.ExitActions>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Pulse}" Value="Intro">
+        <DataTrigger.EnterActions>
+          <BeginStoryboard x:Name="PulseIntro">
+            <Storyboard RepeatBehavior="3x" Timeline.DesiredFrameRate="20">
+              <DoubleAnimation Storyboard.TargetName="RingScale" Storyboard.TargetProperty="ScaleX" From="0.85" To="1.35" Duration="0:0:1.2" />
+              <DoubleAnimation Storyboard.TargetName="RingScale" Storyboard.TargetProperty="ScaleY" From="0.85" To="1.35" Duration="0:0:1.2" />
+              <DoubleAnimation Storyboard.TargetName="Ring" Storyboard.TargetProperty="Opacity" From="0.6" To="0" Duration="0:0:1.2" />
+            </Storyboard>
+          </BeginStoryboard>
+        </DataTrigger.EnterActions>
+        <DataTrigger.ExitActions>
+          <StopStoryboard BeginStoryboardName="PulseIntro" />
+        </DataTrigger.ExitActions>
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+
   <Style x:Key="IslandIconButton" TargetType="Button">
     <Setter Property="Width" Value="36" />
     <Setter Property="Height" Value="36" />
@@ -415,7 +469,8 @@
   <DataTemplate x:Key="Compact.GenericActivityView">
     <Grid>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="13,0,0,0">
-        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource GenericGlyph}" VerticalAlignment="Center" />
+        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource GenericGlyph}" VerticalAlignment="Center"
+                          Visibility="{DynamicResource Island.CompactGlyphVisibility}" />
         <TextBlock Text="{Binding LeadingText}" FontSize="13" FontWeight="SemiBold" Margin="7,0,0,0"
                    Foreground="{StaticResource Aura.Frost}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="150" />
       </StackPanel>
@@ -641,10 +696,10 @@
       <Grid Grid.Row="1" Margin="0,10,0,0" Visibility="{Binding IsIslandTab, Converter={StaticResource BoolToVisibility}}">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="12" />
-          <ColumnDefinition Width="148" />
-          <ColumnDefinition Width="12" />
-          <ColumnDefinition Width="104" />
+          <ColumnDefinition Width="{Binding CalendarGap}" />
+          <ColumnDefinition Width="{Binding CalendarColumn}" />
+          <ColumnDefinition Width="{Binding MirrorGap}" />
+          <ColumnDefinition Width="{Binding MirrorColumn}" />
         </Grid.ColumnDefinitions>
 
         <ContentPresenter Grid.Column="0" Content="{Binding Now}" ContentTemplateSelector="{StaticResource NowTemplates}" />
@@ -660,7 +715,8 @@
         </StackPanel>
 
         <!-- Calendar strip: dates only (no calendar access) -->
-        <Border Grid.Column="2" Style="{StaticResource PanelCard}" Padding="12,10,12,10">
+        <Border Grid.Column="2" Style="{StaticResource PanelCard}" Padding="12,10,12,10"
+                Visibility="{Binding ShowCalendar, Converter={StaticResource BoolToVisibility}}">
           <StackPanel>
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="{Binding Calendar.Month}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Aura.Frost}" />
@@ -691,7 +747,8 @@
         </Border>
 
         <!-- Camera mirror: opt-in; the camera runs only while this shows -->
-        <Border Grid.Column="4" Style="{StaticResource PanelCard}" Padding="8,10,8,8" DataContext="{Binding Mirror}">
+        <Border Grid.Column="4" Style="{StaticResource PanelCard}" Padding="8,10,8,8" DataContext="{Binding Mirror}"
+                Visibility="{Binding DataContext.ShowMirror, RelativeSource={RelativeSource AncestorType=Grid}, Converter={StaticResource BoolToVisibility}}">
           <Grid>
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />

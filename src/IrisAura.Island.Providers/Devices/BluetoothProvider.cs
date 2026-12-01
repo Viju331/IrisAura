@@ -119,7 +119,7 @@ public sealed class BluetoothProvider : IActivityProvider
 
         try
         {
-            var category = await CategoryAsync(info.Id, isLowEnergy);
+            var category = BluetoothActivities.Refine(await CategoryAsync(info.Id, isLowEnergy), info.Name);
             sink.Start(BluetoothActivities.Connected(info.Name, category, null));
 
             if (containerId is { } container)

@@ -70,6 +70,20 @@
       <ContentPresenter x:Name="BubbleContent" HorizontalAlignment="Center" VerticalAlignment="Center" />
     </Border>
 
+    <!-- Side island (owner request 2026-12-01): camera / microphone in use and running activities' icons, to the right
+         of the main island. Not interactive: clicks pass through to the window underneath. -->
+    <Border x:Name="SideIsland" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="16" BorderThickness="1"
+            AutomationProperties.Name="In use">
+      <ItemsControl x:Name="SideIconsList" ItemTemplate="{StaticResource SideIconTemplate}" Focusable="False"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
+    </Border>
+
     <!-- Microphone / camera in use (BLUEPRINT §8.6.7). Brand colours, not the orange/green of other platforms. -->
     <StackPanel x:Name="PrivacyDots" Orientation="Horizontal" Visibility="Collapsed" IsHitTestVisible="False" Height="7">
       <Ellipse x:Name="MicDot" Width="7" Height="7" Fill="{StaticResource Aura.Violet}" Visibility="Collapsed"
