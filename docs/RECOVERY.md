@@ -22,7 +22,7 @@ sign-in. You can always sign in with your password, PIN or Windows Hello.
 | An app spams the Island through the SDK | *Settings… → External apps*: untick the app (blocked until you tick it again) | SDK tests |
 | A new version is worse | **Roll back:** run the previous release's MSI (`IrisAura.Island-<old>-x64.msi`). It replaces the newer version and keeps your settings (ADR 0014) | ⏳ `scripts/test-install.ps1` step 3 written, not yet run with 1.1.0 |
 | Files in Program Files damaged | *Settings → Apps → IrisAura Island → Modify* is off; run `msiexec /fa IrisAura.Island-<version>-x64.msi` (repair) or reinstall the same MSI | ⏳ install test step 4 |
-| Remove it completely | *Settings → Apps → IrisAura Island → Uninstall*, then delete `%LocalAppData%\IrisAura` for each user who wants their settings, tray list and logs gone | Install test (29/29 on 1.0.0 → 1.0.1) |
+| Remove it completely | *Settings → Apps → IrisAura Island → Uninstall*. From 1.2.0 this also deletes your Island settings, tray list, timer, logs, crash reports and notification package (not Face Lab data). Other users of the PC delete their own `%LocalAppData%\IrisAura`, or run `IrisAura.Island.exe --uninstall-cleanup` before the uninstall | Install test (29/29 on 1.0.0 → 1.0.1) |
 | Something needs support | *Settings… → Create a support file…* — a redacted zip you choose to share; nothing is sent | Unit tests + run on DEV-01 (no user or PC name inside) |
 
 Crash reports are written locally to `%LocalAppData%\IrisAura\crash\` (newest 10) and never uploaded.

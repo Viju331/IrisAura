@@ -13,7 +13,11 @@
          (Restart Manager), no reboot needed;
       3. rollback: install OLD over NEW (Phase 9, ADR 0014) → one entry at OLD, Island running, user settings unchanged;
       4. repair (msiexec /fa) → succeeds, Island still running;
-      5. uninstall → everything removed except per-user data (%LocalAppData%\IrisAura).
+      5. uninstall OLD → everything removed; OLD keeps per-user data (%LocalAppData%\IrisAura);
+      6. full uninstall of NEW (1.2.0 or later, ADR 0016): install NEW, run it, uninstall it → this user's Island files
+         (settings, state, timer, tray list, Island logs, crash reports) and the notification identity package are
+         removed; IrisAura Face Lab's Face and FaceLab folders are untouched. The user's Island files are backed up
+         before this step and restored afterwards.
     Writes a JSON report (no user data).
 
 .EXAMPLE
@@ -188,6 +192,49 @@ Check 'uninstall: Start menu shortcut removed' (-not (Test-Path (Join-Path $env:
 Check 'uninstall: PATH entry removed' (-not (PathHasInstallDir))
 Check 'uninstall: HKLM\Software\IrisAura removed' (-not (Test-Path 'HKLM:\SOFTWARE\IrisAura\Island'))
 Check 'uninstall: per-user data kept (by design)' (Test-Path (Join-Path $env:LOCALAPPDATA 'IrisAura')) '%LocalAppData%\IrisAura'
+
+# ---------------------------------------------------------------- 6. full uninstall of NEW cleans this user's Island data
+$dataRoot = Join-Path $env:LOCALAPPDATA 'IrisAura'
+$backup = Join-Path ([IO.Path]::GetTempPath()) "irisaura-install-test-backup-$PID"
+$islandFiles = @(
+    Get-ChildItem $dataRoot -Filter 'island-*.json*' -File -ErrorAction SilentlyContinue
+    Get-ChildItem (Join-Path $dataRoot 'logs') -Filter 'island-*.log' -File -ErrorAction SilentlyContinue
+    Get-ChildItem (Join-Path $dataRoot 'crash') -Filter 'crash-*.txt' -File -ErrorAction SilentlyContinue
+)
+foreach ($file in $islandFiles) {
+    $target = Join-Path $backup $file.FullName.Substring($dataRoot.Length + 1)
+    New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+    Copy-Item $file.FullName $target
+}
+$faceBefore = @('Face', 'FaceLab') | Where-Object { Test-Path (Join-Path $dataRoot $_) }
+$faceHashes = @($faceBefore | ForEach-Object { Get-ChildItem (Join-Path $dataRoot $_) -Recurse -File | Get-FileHash | Select-Object -ExpandProperty Hash })
+try {
+    $code = Msi "/i `"$newMsi`"" "install-$New-cleanup.log"
+    Check 'full uninstall: NEW installed' ($code -eq 0) "exit $code"
+    Start-Process $exe | Out-Null
+    Check 'full uninstall: NEW Island running (writes its settings and log)' ([bool](Wait-Island $true))
+    Start-Sleep -Seconds 3
+    $code = Msi "/x `"$newMsi`"" "uninstall-$New.log"
+    Check 'full uninstall: msiexec succeeded' ($code -eq 0) "exit $code"
+    Check 'full uninstall: Island closed' (-not (Wait-Island $false 10))
+    Check 'full uninstall: Island settings and state removed' (-not (Get-ChildItem $dataRoot -Filter 'island-*.json*' -File -ErrorAction SilentlyContinue))
+    Check 'full uninstall: Island logs and crash reports removed' (-not (Get-ChildItem (Join-Path $dataRoot 'logs') -Filter 'island-*.log' -File -ErrorAction SilentlyContinue) -and -not (Get-ChildItem (Join-Path $dataRoot 'crash') -Filter 'crash-*.txt' -File -ErrorAction SilentlyContinue))
+    $faceAfter = @($faceBefore | ForEach-Object { Get-ChildItem (Join-Path $dataRoot $_) -Recurse -File -ErrorAction SilentlyContinue | Get-FileHash | Select-Object -ExpandProperty Hash })
+    Check 'full uninstall: Face Lab data untouched' ((Compare-Object $faceHashes $faceAfter -SyncWindow 0 | Measure-Object).Count -eq 0) "$($faceBefore.Count) Face folders, $($faceHashes.Count) files"
+    Check 'full uninstall: notification identity package removed' (-not (Get-AppxPackage -Name 'IrisAura.Island' -ErrorAction SilentlyContinue))
+    Check 'full uninstall: program folder removed' (-not (Test-Path (Join-Path $env:ProgramFiles 'IrisAura')))
+}
+finally {
+    # Put the user's own Island files back (the test must not cost them their settings).
+    if (Test-Path $backup) {
+        Get-ChildItem $backup -Recurse -File | ForEach-Object {
+            $target = Join-Path $dataRoot $_.FullName.Substring($backup.Length + 1)
+            New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+            Copy-Item $_.FullName $target -Force
+        }
+        Remove-Item $backup -Recurse -Force
+    }
+}
 
 [ordered]@{
     tool = 'scripts/test-install.ps1'

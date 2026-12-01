@@ -41,7 +41,7 @@ package for that user (no admin rights), restarts once, and Windows asks for per
   the `IrisAura.Island` package with your app-control policy; users can also withdraw access in Windows Settings →
   Privacy & security → Notifications.
 - Uninstall removes the registration only for the user running it (KI-069); others can run
-  `IrisAura.Island.exe --unregister-identity` before uninstalling.
+  `IrisAura.Island.exe --uninstall-cleanup` (their Island data and package) before it is uninstalled.
 Intune / Configuration Manager: deploy as a line-of-business MSI; detection rule = the Programs and Features entry
 "IrisAura Island" with the expected version, or the file version of `IrisAura.Island.exe`.
 
@@ -52,7 +52,7 @@ Intune / Configuration Manager: deploy as a line-of-business MSI; detection rule
 | Upgrade | `msiexec /i <newer>.msi /qn` | A running Island is closed by Restart Manager and started again; no reboot |
 | Roll back | `msiexec /i <older>.msi /qn` | An older MSI replaces a newer one (ADR 0014); per-user settings stay |
 | Repair | `msiexec /fa <same-version>.msi /qn` | "Repair" is hidden in Settings → Apps; use the command |
-| Uninstall | `msiexec /x <msi> /qn`, or Settings → Apps | Removes everything the MSI wrote; each user's `%LocalAppData%\IrisAura` stays |
+| Uninstall | `msiexec /x <msi> /qn`, or Settings → Apps | Removes everything the MSI wrote, and for the user who uninstalls: their Island settings, state, timer, file tray list, logs, crash reports and notification package (ADR 0016). Other users' data stays (see below) |
 
 ## Turning things off
 
@@ -64,6 +64,10 @@ Intune / Configuration Manager: deploy as a line-of-business MSI; detection rule
 | Block one SDK app | Per user: *Settings… → External apps* |
 
 ## Data and privacy
+
+Uninstalling deletes the uninstalling user's Island files; Face Lab's folders (`Face`, `FaceLab`) are never touched.
+Upgrades and rollbacks keep all data. On shared PCs, each other user removes their own data with
+`IrisAura.Island.exe --uninstall-cleanup` before the uninstall, or by deleting their `%LocalAppData%\IrisAura` folder.
 
 Everything is per user under `%LocalAppData%\IrisAura\` (settings, quiet mode, timer, file tray list, logs, crash
 reports). Nothing is sent over the network; there is no telemetry. Details and retention:
@@ -77,6 +81,7 @@ reports). Nothing is sent over the network; there is no telemetry. Details and r
 | `--settings` | Open the settings window |
 | `--notifications` | Open the notification panel |
 | `--register-identity` / `--unregister-identity` | Register or remove this user's notification identity package |
+| `--uninstall-cleanup` | Delete this user's Island data and notification package (what uninstall runs; Face Lab data is kept) |
 | `--notification-probe report.json` | Notification access check: identity, access, number of notifications (never their content) |
 | `--quit` | Ask the running Island to exit |
 | `--support-bundle FILE.zip` | Write a redacted support file and exit |

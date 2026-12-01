@@ -36,8 +36,9 @@ its own legal review.
 | Logs | Island | `%LocalAppData%\IrisAura\logs` | Provider ids, states, error types. Never notification content, media titles, device, app or file names |
 
 Installing and uninstalling: the MSI writes only to `%ProgramFiles%\IrisAura`, the all-users Start menu, the HKLM
-Run key and the system PATH. Uninstalling removes those; each user's `%LocalAppData%\IrisAura` (settings, tray list,
-timer, logs) stays until the user deletes it.
+Run key and the system PATH. Uninstalling removes those and, for the user who uninstalls, deletes their Island
+settings, state, timer, tray list, logs, crash reports and notification package (ADR 0016). Other users of the same
+PC keep their own `%LocalAppData%\IrisAura` until they delete it. Upgrades and rollbacks keep all data.
 
 Call detection (beta, off by default) uses only which known call app holds the microphone and whether it
 plays audio; it never records or analyses audio. The `--system-probe --probe-mic` diagnostic opens the
@@ -55,7 +56,7 @@ microphone for a few seconds with a visible notice and discards the audio unread
 | Logs | 7 daily files, 5 MB each | Automatic rotation; deleting `%LocalAppData%\IrisAura\logs` |
 | Crash reports | Newest 10 | Automatic pruning; deleting `%LocalAppData%\IrisAura\crash` |
 | Support files | Wherever the user saved them | The user |
-| Everything above | — | Uninstall removes the program; each user deletes `%LocalAppData%\IrisAura` for their own data |
+| Everything above | — | Uninstall removes the program and the uninstalling user's Island data (not Face Lab's); other users delete their own `%LocalAppData%\IrisAura` or run `IrisAura.Island.exe --uninstall-cleanup` first |
 
 ## IrisAura Face Lab (Phase 6+)
 

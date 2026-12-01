@@ -777,3 +777,17 @@ sparse package; glass drawer + painted glass pill; one 1.2.0 installer afterward
 
 Known issues: KI-026 closed; new KI-067 (production publisher), KI-068 (hand checks), KI-069 (per-user cleanup on
 uninstall), KI-070 (Windows pop-ups cannot be hidden: Do not disturb route), KI-071 (painted glass, no blur on the pill).
+
+### Uninstall cleanup (ADR 0016) — 2026-12-01
+
+Owner request: remove the app's data and folders on uninstall. A full uninstall (not upgrades/rollbacks) now runs
+`IrisAura.Island.exe --uninstall-cleanup` as the uninstalling user: it closes their Island, deletes `island-*.json`,
+`logs\island-*.log`, `crash\crash-*.txt`, the empty folders, and the notification identity package. Face Lab's `Face`
+and `FaceLab` folders and other users' profiles are never touched.
+
+| Check | Result |
+|---|---|
+| Unit tests (`UserDataTests`, 4) | ✅ Island files removed; Face Lab and unrelated files kept; file in use reported; empty folder removed |
+| Real switch on a temporary folder (`--uninstall-cleanup --data-root`) | ✅ only `Face\vault.bin` and `FaceLab\consent.json` left |
+| MSI full uninstall (`test-install.ps1` step 6; backs up and restores the user's Island files) | ⏳ owner (UAC) |
+

@@ -34,7 +34,7 @@ for every line is in [PROGRESS.md](PROGRESS.md); open items are in [KNOWN_ISSUES
 
 | # | Action | Unblocks |
 |---|---|---|
-| 1 | Run `./scripts/test-install.ps1 -Old 1.1.0 -New 1.2.0` (approve each UAC prompt) and the manual steps in RELEASE_CHECKLIST §3 | Phase 9 acceptance (KI-064, KI-065) |
+| 1 | Run `./scripts/test-install.ps1 -Old 1.1.0 -New 1.2.0` (approve each UAC prompt) and the manual steps in RELEASE_CHECKLIST §3; step 6 checks that a full uninstall removes your Island data but not Face Lab's (your Island files are restored afterwards) | Phase 9 acceptance (KI-064, KI-065), ADR 0016 |
 | 1a | Notifications by hand (KI-068): install 1.2.0, *Settings → Notifications → Turn on*, accept Windows' prompt, get a real message (Teams, WhatsApp, Outlook…), open the panel (Ctrl+Alt+Shift+N), click / dismiss / clear, try *Hide content*, untick an app, try Do not disturb + "keep showing" | Release 1.2 acceptance |
 | 2 | Buy a production code-signing certificate (hardware token / HSM) and choose an RFC 3161 timestamp server | Release (KI-039, KI-040) |
 | 3 | Pay the WiX Open Source Maintenance Fee | Licensing (KI-047) |

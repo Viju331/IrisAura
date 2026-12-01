@@ -30,7 +30,8 @@ namespace IrisAura.Island;
 /// <item><c>--quit</c>: ask the running instance to exit.</item>
 /// <item><c>--settings</c>: open the settings window (in the running instance, if there is one).</item>
 /// <item><c>--notifications</c>: open the notification drawer (ADR 0015).</item>
-/// <item><c>--unregister-identity</c>: remove the notification identity package for this user, then exit (uninstall).</item>
+/// <item><c>--unregister-identity</c>: remove the notification identity package for this user, then exit.</item>
+/// <item><c>--uninstall-cleanup</c>: remove this user's Island data and identity package, then exit (MSI uninstall, ADR 0016).</item>
 /// <item><c>--selftest &lt;report.json&gt;</c> / <c>--perf &lt;report.json&gt;</c>: integration self-test, then exit (0 = all passed).</item>
 /// </list>
 /// A second launch shows a hidden Island again (and its debug panel when started with <c>--debug</c>).
@@ -103,6 +104,31 @@ public partial class App : Application
                 }
 
                 Shutdown(code);
+            }));
+            return;
+        }
+
+        if (args.Contains("--uninstall-cleanup", StringComparer.OrdinalIgnoreCase))
+        {
+            // Full uninstall (MSI custom action, as the uninstalling user; ADR 0016): delete this user's Island files,
+            // then the notification identity package. No logging here, so no new log file is created. --data-root DIR
+            // (tests) cleans another folder and leaves the running Island and the package alone.
+            var rootIndex = Array.FindIndex(args, a => a.Equals("--data-root", StringComparison.OrdinalIgnoreCase));
+            var customRoot = rootIndex >= 0 && rootIndex + 1 < args.Length ? args[rootIndex + 1] : null;
+            if (customRoot is null)
+            {
+                StopRunningIsland();
+            }
+
+            var removal = IslandUserData.Remove(customRoot ?? IslandUserData.DefaultRoot);
+            Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                if (customRoot is null)
+                {
+                    await IdentityPackage.UnregisterAsync(); // last: Windows closes this process if it has identity
+                }
+
+                Shutdown(removal.Failed == 0 ? 0 : 1);
             }));
             return;
         }
@@ -778,6 +804,26 @@ public partial class App : Application
         {
             File.WriteAllText(args[index + 1] + ".verify.txt", $"Error: {ex.GetType().Name}{Environment.NewLine}");
             return 2;
+        }
+    }
+
+    /// <summary>Asks this user's running Island to quit and waits up to 10 s for it (uninstall cleanup).</summary>
+    private static void StopRunningIsland()
+    {
+        Signal(QuitEventName);
+        var session = Process.GetCurrentProcess().SessionId;
+        for (var i = 0; i < 50; i++)
+        {
+            var others = Process.GetProcessesByName("IrisAura.Island")
+                .Where(p => p.Id != Environment.ProcessId && p.SessionId == session).ToList();
+            var running = others.Count > 0;
+            others.ForEach(p => p.Dispose());
+            if (!running)
+            {
+                return;
+            }
+
+            Thread.Sleep(200);
         }
     }
 
