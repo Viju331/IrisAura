@@ -1,0 +1,66 @@
+{
+  "generatedAt": "2026-12-01T19:26:20.1051434\u002B05:30",
+  "windowsBuild": "10.0.26300.0",
+  "seconds": 16,
+  "initial": {
+    "ms": 4,
+    "microphoneUsers": 0,
+    "cameraUsers": 0,
+    "irisAuraTestOnMicrophone": false,
+    "irisAuraTestOnCamera": false
+  },
+  "microphoneTest": {
+    "openedAtMs": 3006,
+    "closedAtMs": 8170,
+    "packets": 797,
+    "error": null
+  },
+  "changes": [
+    {
+      "ms": 4215,
+      "microphoneUsers": 1,
+      "cameraUsers": 0,
+      "irisAuraTestOnMicrophone": true,
+      "irisAuraTestOnCamera": false
+    },
+    {
+      "ms": 5673,
+      "microphoneUsers": 1,
+      "cameraUsers": 1,
+      "irisAuraTestOnMicrophone": true,
+      "irisAuraTestOnCamera": true
+    },
+    {
+      "ms": 8226,
+      "microphoneUsers": 0,
+      "cameraUsers": 1,
+      "irisAuraTestOnMicrophone": false,
+      "irisAuraTestOnCamera": true
+    },
+    {
+      "ms": 8995,
+      "microphoneUsers": 0,
+      "cameraUsers": 0,
+      "irisAuraTestOnMicrophone": false,
+      "irisAuraTestOnCamera": false
+    },
+    {
+      "ms": 9529,
+      "microphoneUsers": 0,
+      "cameraUsers": 1,
+      "irisAuraTestOnMicrophone": false,
+      "irisAuraTestOnCamera": true
+    },
+    {
+      "ms": 12862,
+      "microphoneUsers": 0,
+      "cameraUsers": 0,
+      "irisAuraTestOnMicrophone": false,
+      "irisAuraTestOnCamera": false
+    }
+  ],
+  "consentStoreNow": {
+    "microphoneUsers": 0,
+    "cameraUsers": 0
+  }
+}

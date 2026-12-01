@@ -28,6 +28,8 @@ public interface ICapabilityUsageSource
 /// <item>Microphone also from CoreAudio capture sessions (session-created and state-change notifications; the
 ///   device list is refreshed every 30 s): Windows 11 26H2 (build 26300) was found not to update the consent store at
 ///   all (KNOWN_ISSUES), and the session API is documented.</item>
+/// <item>Camera also from Media Foundation's sensor activity monitor (<see cref="CameraActivityReader"/>; documented,
+///   event-driven), for the same reason (KI-088).</item>
 /// </list>
 /// Read-only; app names are never logged. Best-effort: exclusive-mode capture and apps that access the camera
 /// directly may be missed.
@@ -171,10 +173,12 @@ public sealed class CapabilityUsageMonitor : ICapabilityUsageSource, IDisposable
         }
     }
 
-    private static CapabilitySnapshot Merge(CapabilitySnapshot consentStore, CaptureSessionReader? capture) =>
-        capture is null
-            ? consentStore
-            : consentStore with { Microphone = CapabilityUsage.MergeCapture(consentStore.Microphone, capture.ActiveCaptureProcesses()) };
+    private static CapabilitySnapshot Merge(CapabilitySnapshot consentStore, CaptureSessionReader? capture, CameraActivityReader? camera = null) =>
+        consentStore with
+        {
+            Microphone = capture is null ? consentStore.Microphone : CapabilityUsage.MergeCapture(consentStore.Microphone, capture.ActiveCaptureProcesses()),
+            Camera = camera is null ? consentStore.Camera : CapabilityUsage.MergeCapture(consentStore.Camera, camera.ActiveCameraProcesses()),
+        };
 
     private void Publish(CapabilitySnapshot snapshot)
     {
@@ -199,6 +203,7 @@ public sealed class CapabilityUsageMonitor : ICapabilityUsageSource, IDisposable
         var stop = (ManualResetEvent)state!;
         using var captureChanged = new AutoResetEvent(false);
         using var capture = new CaptureSessionReader(() => captureChanged.Set());
+        using var camera = new CameraActivityReader(() => captureChanged.Set());
         try
         {
             using var root = Registry.CurrentUser.OpenSubKey(ConsentStorePath);
@@ -210,7 +215,7 @@ public sealed class CapabilityUsageMonitor : ICapabilityUsageSource, IDisposable
             using var changed = new AutoResetEvent(false);
             var consentStore = ReadSnapshot();
             var armed = false;
-            Publish(Merge(consentStore, capture)); // subscribes to capture sessions and reports current use
+            Publish(Merge(consentStore, capture, camera)); // subscribes to capture sessions and reports current use
             while (true)
             {
                 if (root is not null && !armed)
@@ -249,7 +254,7 @@ public sealed class CapabilityUsageMonitor : ICapabilityUsageSource, IDisposable
                     consentStore = ReadSnapshot();
                 }
 
-                Publish(Merge(consentStore, capture));
+                Publish(Merge(consentStore, capture, camera));
             }
         }
         catch (Exception ex)

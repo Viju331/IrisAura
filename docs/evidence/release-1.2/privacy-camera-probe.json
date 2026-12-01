@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-12-01T19:23:20.3443155\u002B05:30",
+  "windowsBuild": "10.0.26300.0",
+  "seconds": 25,
+  "initial": {
+    "ms": 236,
+    "microphoneUsers": 0,
+    "cameraUsers": 0,
+    "irisAuraTestOnMicrophone": false,
+    "irisAuraTestOnCamera": false
+  },
+  "changes": [
+    {
+      "ms": 7217,
+      "microphoneUsers": 0,
+      "cameraUsers": 1,
+      "irisAuraTestOnMicrophone": false,
+      "irisAuraTestOnCamera": true
+    },
+    {
+      "ms": 10578,
+      "microphoneUsers": 0,
+      "cameraUsers": 0,
+      "irisAuraTestOnMicrophone": false,
+      "irisAuraTestOnCamera": false
+    },
+    {
+      "ms": 11111,
+      "microphoneUsers": 0,
+      "cameraUsers": 1,
+      "irisAuraTestOnMicrophone": false,
+      "irisAuraTestOnCamera": true
+    },
+    {
+      "ms": 14442,
+      "microphoneUsers": 0,
+      "cameraUsers": 0,
+      "irisAuraTestOnMicrophone": false,
+      "irisAuraTestOnCamera": false
+    }
+  ],
+  "consentStoreNow": {
+    "microphoneUsers": 0,
+    "cameraUsers": 0
+  }
+}

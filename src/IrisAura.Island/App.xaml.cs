@@ -227,6 +227,30 @@ public partial class App : Application
             return;
         }
 
+        var privacyProbeIndex = Array.FindIndex(args, a => a.Equals("--privacy-probe", StringComparison.OrdinalIgnoreCase));
+        if (privacyProbeIndex >= 0)
+        {
+            // Diagnostic only (KI-088): camera / microphone usage monitor, counts only; no window, no single-instance lock.
+            var probePath = privacyProbeIndex + 1 < args.Length ? args[privacyProbeIndex + 1] : "privacy-probe.json";
+            var secondsIndex = Array.FindIndex(args, a => a.Equals("--seconds", StringComparison.OrdinalIgnoreCase));
+            var seconds = secondsIndex >= 0 && secondsIndex + 1 < args.Length && int.TryParse(args[secondsIndex + 1], out var s) ? Math.Clamp(s, 1, 300) : 20;
+            Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                var code = 1;
+                try
+                {
+                    code = await PrivacyProbe.RunAsync(probePath, seconds, args.Contains("--open-mic", StringComparer.OrdinalIgnoreCase));
+                }
+                catch (Exception ex)
+                {
+                    File.WriteAllText(probePath, $"{{ \"error\": \"{ex.GetType().Name}\" }}");
+                }
+
+                Shutdown(code);
+            }));
+            return;
+        }
+
         var systemProbeIndex = Array.FindIndex(args, a => a.Equals("--system-probe", StringComparison.OrdinalIgnoreCase));
         if (systemProbeIndex >= 0)
         {
