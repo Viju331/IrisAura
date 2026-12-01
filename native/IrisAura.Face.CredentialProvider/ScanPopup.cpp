@@ -39,6 +39,7 @@ namespace
         int x = 0;
         int y = 0;
         ULONG_PTR gdiplus = 0;
+        unsigned ticks = 0;
     };
 
     void AddRoundRect(Gdiplus::GraphicsPath& path, float x, float y, float w, float h, float r)
@@ -246,9 +247,19 @@ namespace
         switch (message)
         {
         case WM_TIMER:
-            if (p != nullptr && wParam == TimerId && !Render(window, *p))
+            if (p != nullptr && wParam == TimerId)
             {
-                ::DestroyWindow(window);
+                if (!Render(window, *p))
+                {
+                    ::DestroyWindow(window);
+                    return 0;
+                }
+
+                // Stay above the sign-in screen's own windows while animating.
+                if (++p->ticks % 8 == 0)
+                {
+                    ::SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+                }
             }
 
             return 0;
@@ -345,6 +356,7 @@ HWND ShowScanPopup(HWND owner, const std::shared_ptr<ScanState>& state) noexcept
         ::SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(p));
         Render(window, *p);
         ::ShowWindow(window, SW_SHOWNOACTIVATE);
+        ::SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
         ::SetTimer(window, TimerId, FrameMs, nullptr);
         return window;
     }

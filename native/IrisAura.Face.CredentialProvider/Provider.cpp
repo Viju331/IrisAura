@@ -368,7 +368,9 @@ HRESULT FaceCredential::Advise(ICredentialProviderCredentialEvents* events) noex
         _events->AddRef();
     }
 
-    StartCheck(); // like Windows Hello: start looking as soon as the tile is shown
+    // The check starts when the tile is selected on the visible sign-in screen (SetSelected), not here: LogonUI advises
+    // the tile while the lock-screen picture still covers the screen, where the scan popup could not be seen
+    // (owner report 2026-12-01). LogonUI pre-selects the last-used tile, so a face user still starts at once.
     return S_OK;
 }
 
