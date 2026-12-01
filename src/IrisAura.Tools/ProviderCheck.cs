@@ -96,6 +96,12 @@ internal static class ProviderCheck
             Check($"{name}: tile bitmap", credential.GetBitmapValue(0, out var bitmap) == 0 && bitmap != 0);
             DeleteObject(bitmap);
             Check($"{name}: SetSelected", credential.SetSelected(out var selectedAuto) == 0 && selectedAuto == 0);
+            Pump(300);
+            credential.GetStringValue(2, out var waitingPtr);
+            var waiting = Marshal.PtrToStringUni(waitingPtr) ?? string.Empty;
+            Marshal.FreeCoTaskMem(waitingPtr);
+            Check($"{name}: camera waits for a key press on the lock screen", waiting.StartsWith("Look at the camera", StringComparison.Ordinal), waiting);
+            Check($"{name}: Scan my face starts the scan", credential.CommandLinkClicked(3) == 0);
 
             // The worker asks the (SYSTEM-only) service pipe; from this process it cannot connect and reports that.
             string status = string.Empty;

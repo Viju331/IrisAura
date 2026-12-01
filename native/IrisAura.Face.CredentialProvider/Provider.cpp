@@ -24,6 +24,7 @@ namespace
     constexpr wchar_t KillSwitchKey[] = L"SOFTWARE\\IrisAura\\FaceSignIn";
 
     constexpr wchar_t TextLooking[] = L"Looking for your face…";
+    constexpr wchar_t TextWaiting[] = L"Look at the camera to sign in.";
     constexpr wchar_t TextSigningIn[] = L"Recognised — signing in…";
     constexpr wchar_t TextRetrying[] = L"Face not recognised. Looking again…";
     constexpr wchar_t TextNoMatch[] = L"Face not recognised after 3 tries. Use your PIN or password.";
@@ -45,7 +46,7 @@ namespace
         { CPFT_TILE_IMAGE, L"IrisAura Face", CPFS_DISPLAY_IN_BOTH },
         { CPFT_LARGE_TEXT, L"IrisAura Face", CPFS_DISPLAY_IN_BOTH },
         { CPFT_SMALL_TEXT, L"Status", CPFS_DISPLAY_IN_SELECTED_TILE },
-        { CPFT_COMMAND_LINK, L"Try again", CPFS_DISPLAY_IN_SELECTED_TILE },
+        { CPFT_COMMAND_LINK, L"Scan my face", CPFS_DISPLAY_IN_SELECTED_TILE },
     };
 
     HRESULT Duplicate(const wchar_t* text, PWSTR* out) noexcept
@@ -396,7 +397,11 @@ HRESULT FaceCredential::SetSelected(BOOL* autoLogon) noexcept
     }
 
     *autoLogon = HasCredential() ? TRUE : FALSE;
-    StartCheck();
+    // The first selection happens while the lock picture still covers the screen: the camera waits for the key press
+    // that lifts it (owner request 2026-12-01). A later selection (face picked again under Sign-in options) is made on
+    // the sign-in screen itself, so the scan starts at once.
+    StartCheck(!_selectedBefore);
+    _selectedBefore = true;
     return S_OK;
 }
 
@@ -591,8 +596,13 @@ bool FaceCredential::HasCredential() noexcept
     }
 }
 
-void FaceCredential::StartCheck() noexcept
+void FaceCredential::StartCheck(bool waitForInput) noexcept
 {
+    if (!waitForInput)
+    {
+        _startNow = true; // also ends the wait of a check that is already running
+    }
+
     bool expected = false;
     if (HasCredential() || _provider->SteppedAside() || !_checking.compare_exchange_strong(expected, true))
     {
@@ -600,11 +610,16 @@ void FaceCredential::StartCheck() noexcept
     }
 
     _cancel = false;
+    _startNow = !waitForInput;
 
-    SetStatus(TextLooking);
+    SetStatus(waitForInput ? TextWaiting : TextLooking);
     try
     {
         _scan = std::make_shared<ScanState>();
+        if (waitForInput)
+        {
+            _scan->phase = static_cast<int>(ScanPhase::Waiting);
+        }
     }
     catch (...)
     {
@@ -681,6 +696,32 @@ void FaceCredential::RunCheck(const std::shared_ptr<ScanState>& scan) noexcept
 
     try
     {
+        // Camera off until the sign-in screen shows: wait for the user's first key press / click / touch after the tile
+        // was selected (documented GetLastInputInfo: this session's last input time; no hook, nothing is read).
+        const DWORD armedAt = ::GetTickCount();
+        while (!_startNow)
+        {
+            if (_cancel)
+            {
+                finish(ScanPhase::Closed);
+                return;
+            }
+
+            LASTINPUTINFO input{ sizeof(LASTINPUTINFO), 0 };
+            if (::GetLastInputInfo(&input) && static_cast<LONG>(input.dwTime - armedAt) > static_cast<LONG>(InputGraceMs))
+            {
+                break;
+            }
+
+            ::Sleep(100);
+        }
+
+        if (scan != nullptr && scan->phase == static_cast<int>(ScanPhase::Waiting))
+        {
+            scan->phase = static_cast<int>(ScanPhase::Scanning);
+        }
+
+        SetStatus(TextLooking);
         int misses = 0;
         int empty = 0;
         for (;;)

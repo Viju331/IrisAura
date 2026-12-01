@@ -19,7 +19,8 @@ enum class ScanPhase : int
     Scanning = 0,
     Matched = 1,
     Failed = 2,
-    Closed = 3, // the user picked another option: fade out quietly
+    Closed = 3,  // the user picked another option: fade out quietly
+    Waiting = 4, // the lock picture is still up: invisible until the user presses a key (owner request 2026-12-01)
 };
 
 struct ScanState

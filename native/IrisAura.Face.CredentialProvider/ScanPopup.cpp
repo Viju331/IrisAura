@@ -67,6 +67,12 @@ namespace
         g.Clear(Color(0, 0, 0, 0));
 
         const auto phase = static_cast<ScanPhase>(p.state->phase.load());
+        if (phase == ScanPhase::Waiting)
+        {
+            p.start = now; // fade in and the lifetime count from when the scan really starts
+            return 0;
+        }
+
         if (phase != ScanPhase::Scanning && p.terminalAt == 0)
         {
             p.terminalAt = now;
@@ -200,7 +206,7 @@ namespace
             const double hold = static_cast<double>(phase == ScanPhase::Matched ? HoldMatchedMs : phase == ScanPhase::Failed ? HoldFailedMs : 0);
             if (sinceEnd > hold)
             {
-                alpha = std::max(0.0, 1 - (sinceEnd - hold) / FadeOutMs);
+                alpha = std::min(alpha, std::max(0.0, 1 - (sinceEnd - hold) / FadeOutMs)); // never flash up
             }
         }
         else if (t > MaxLifetimeMs)

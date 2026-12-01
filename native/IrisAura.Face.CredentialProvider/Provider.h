@@ -75,7 +75,12 @@ public:
     bool HasCredential() noexcept;
 
     // Starts a face check on a worker thread unless one is running: up to MaxTries tries, then face steps aside.
-    void StartCheck() noexcept;
+    // With waitForInput the camera stays off until the user presses a key / clicks / touches (the lock picture is
+    // lifted and the sign-in screen shows); otherwise, or if a waiting check is running, the scan starts at once.
+    void StartCheck(bool waitForInput = false) noexcept;
+
+    // Input within this time after the tile is selected is ignored (the keys of Win+L being released).
+    static constexpr DWORD InputGraceMs = 1500;
 
     // Failed tries (a face was seen but not recognised) before face steps aside for PIN / password.
     static constexpr int MaxTries = 3;
@@ -102,6 +107,8 @@ private:
     bool _hasCredential = false;
     std::atomic<bool> _checking{ false };
     std::atomic<bool> _cancel{ false }; // another option was picked: stop after the current try
+    std::atomic<bool> _startNow{ false }; // the user asked for the scan (Try again / submit): stop waiting
+    bool _selectedBefore = false;         // UI thread: a later selection means the sign-in screen is showing
     std::shared_ptr<ScanState> _scan; // set on the UI thread before a check starts; read by its worker
     HWND _popup = nullptr;            // UI thread only
 };
