@@ -116,6 +116,15 @@ public sealed class ThemeTests
 
     // Application.LoadComponent resolves the compiled BAML from the referenced IrisAura.Theme assembly
     // without needing a running Application (pack:// URIs alone are not registered in a test host).
-    private static ResourceDictionary Load(string path) =>
-        (ResourceDictionary)Application.LoadComponent(new Uri($"/IrisAura.Theme;component/{path}", UriKind.Relative));
+    // WPF's pack package is not thread-safe: test classes run in parallel on their own STA threads, and two concurrent
+    // LoadComponent calls failed intermittently with a NullReferenceException inside System.IO.Packaging (KI-077).
+    internal static readonly object LoadGate = new();
+
+    internal static ResourceDictionary Load(string path)
+    {
+        lock (LoadGate)
+        {
+            return (ResourceDictionary)Application.LoadComponent(new Uri($"/IrisAura.Theme;component/{path}", UriKind.Relative));
+        }
+    }
 }

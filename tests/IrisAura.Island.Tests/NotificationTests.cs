@@ -249,8 +249,7 @@ public sealed class NotificationTests
     [Fact]
     public void Glass_tokens_are_translucent_brand_colours() => StaThread.Run(() =>
     {
-        var brand = (System.Windows.ResourceDictionary)System.Windows.Application.LoadComponent(
-            new Uri("/IrisAura.Theme;component/Themes/Brand.xaml", UriKind.Relative));
+        var brand = ThemeTests.Load("Themes/Brand.xaml"); // serialised: WPF packaging is not thread-safe (KI-077)
         var glass = ((SolidColorBrush)brand["Aura.Glass"]).Color;
         var frost = (Color)brand["Aura.Frost.Color"];
 
