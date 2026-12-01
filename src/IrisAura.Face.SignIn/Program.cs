@@ -36,7 +36,7 @@ if (command is "msi-install" or "msi-uninstall")
 
 if (command is "help" or "-h" or "--help")
 {
-    Console.WriteLine("IrisAura face sign-in: setup | status | test | remove   (run from an administrator terminal)");
+    Console.WriteLine("IrisAura face sign-in: setup | status | test | remove | log   (run from an administrator terminal)");
     return 0;
 }
 
@@ -51,6 +51,7 @@ return command switch
     "status" => await SignInAdminClient.PrintAsync("STATUS"),
     "test" => await SignInAdminClient.TestAsync(),
     "remove" => await SignInAdminClient.PrintAsync("REMOVE"),
+    "log" => await SignInAdminClient.PrintAsync("LOG"),
     "setup" => await SignInAdminClient.SetupAsync(args.Contains("--skip-password-check")),
     _ => Usage(),
 };
@@ -205,7 +206,7 @@ public static class SignInAdminClient
             {
                 onLine(line);
                 lines.Add(line);
-                if (!line.StartsWith("PROGRESS ", StringComparison.Ordinal))
+                if (!line.StartsWith("PROGRESS ", StringComparison.Ordinal) && !line.StartsWith("LOG ", StringComparison.Ordinal))
                 {
                     break;
                 }

@@ -111,30 +111,15 @@ public sealed class SignInService
                     return;
                 }
 
-                switch (command)
+                try
                 {
-                    case "STATUS":
-                        await writer.WriteLineAsync(Status()).ConfigureAwait(false);
-                        break;
-                    case "ENROL":
-                        await EnrolAsync(writer, timeout.Token).ConfigureAwait(false);
-                        break;
-                    case "PASSWORD" when parts.Length == 4:
-                        await writer.WriteLineAsync(SetPassword(Protocol.Unb64(parts[1]), Protocol.Unb64(parts[2]), Protocol.Unb64(parts[3]), skipCheck: false)).ConfigureAwait(false);
-                        break;
-                    case "PASSWORD-UNCHECKED" when parts.Length == 4:
-                        await writer.WriteLineAsync(SetPassword(Protocol.Unb64(parts[1]), Protocol.Unb64(parts[2]), Protocol.Unb64(parts[3]), skipCheck: true)).ConfigureAwait(false);
-                        break;
-                    case "TEST":
-                        var outcome = await CheckAsync(timeout.Token).ConfigureAwait(false);
-                        await writer.WriteLineAsync($"RESULT {outcome}").ConfigureAwait(false);
-                        break;
-                    case "REMOVE":
-                        await writer.WriteLineAsync(Remove()).ConfigureAwait(false);
-                        break;
-                    default:
-                        await writer.WriteLineAsync("ERR unknown command").ConfigureAwait(false);
-                        break;
+                    await RunAdminAsync(command, parts, writer, timeout.Token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                {
+                    // A command failed: tell the setup window what happened (no secrets in exception messages here).
+                    Log.Error(ex, "{Command} failed", command);
+                    await writer.WriteLineAsync($"ERR {Describe(ex)}").ConfigureAwait(false);
                 }
             }
             catch (Exception ex) when (ex is IOException or OperationCanceledException or FormatException)
@@ -143,9 +128,80 @@ public sealed class SignInService
             }
             catch (Exception ex)
             {
-                Log.Error("Request failed ({Error})", ex.GetType().Name);
+                Log.Error(ex, "Request failed");
             }
         }
+    }
+
+    /// <summary>A short, user-facing reason for a failed command.</summary>
+    internal static string Describe(Exception ex) => ex switch
+    {
+        UnauthorizedAccessException => "Windows denied camera access to the face service. Check Settings > Privacy & security > Camera (camera access on). " + ex.Message,
+        OperationCanceledException => "The face service ran out of time.",
+        _ => $"{ex.GetType().Name}: {ex.Message}",
+    };
+
+    private async Task RunAdminAsync(string command, string[] parts, StreamWriter writer, CancellationToken token)
+    {
+        {
+            {
+                switch (command)
+                {
+                    case "STATUS":
+                        await writer.WriteLineAsync(Status()).ConfigureAwait(false);
+                        break;
+                    case "ENROL":
+                        await EnrolAsync(writer, token).ConfigureAwait(false);
+                        break;
+                    case "PASSWORD" when parts.Length == 4:
+                        await writer.WriteLineAsync(SetPassword(Protocol.Unb64(parts[1]), Protocol.Unb64(parts[2]), Protocol.Unb64(parts[3]), skipCheck: false)).ConfigureAwait(false);
+                        break;
+                    case "PASSWORD-UNCHECKED" when parts.Length == 4:
+                        await writer.WriteLineAsync(SetPassword(Protocol.Unb64(parts[1]), Protocol.Unb64(parts[2]), Protocol.Unb64(parts[3]), skipCheck: true)).ConfigureAwait(false);
+                        break;
+                    case "TEST":
+                        var outcome = await CheckAsync(token).ConfigureAwait(false);
+                        await writer.WriteLineAsync($"RESULT {outcome}").ConfigureAwait(false);
+                        break;
+                    case "REMOVE":
+                        await writer.WriteLineAsync(Remove()).ConfigureAwait(false);
+                        break;
+                    case "LOG":
+                        foreach (var logLine in RecentLog(40))
+                        {
+                            await writer.WriteLineAsync($"LOG {logLine}").ConfigureAwait(false);
+                        }
+
+                        await writer.WriteLineAsync("OK log").ConfigureAwait(false);
+                        break;
+                    default:
+                        await writer.WriteLineAsync("ERR unknown command").ConfigureAwait(false);
+                        break;
+                }
+            }
+        }
+    }
+
+    /// <summary>The last lines of the newest log (events only: no password, images, templates or scores).</summary>
+    private static IEnumerable<string> RecentLog(int count)
+    {
+        var newest = Directory.Exists(SignInStore.LogFolder)
+            ? new DirectoryInfo(SignInStore.LogFolder).GetFiles("face-signin-*.log").OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault()
+            : null;
+        if (newest is null)
+        {
+            return ["(no log yet)"];
+        }
+
+        using var stream = new FileStream(newest.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(stream);
+        var lines = new List<string>();
+        while (reader.ReadLine() is { } l)
+        {
+            lines.Add(l);
+        }
+
+        return lines.TakeLast(count);
     }
 
     /// <summary>A sign-in check from the credential provider.</summary>
