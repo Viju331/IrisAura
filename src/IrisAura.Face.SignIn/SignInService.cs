@@ -42,6 +42,19 @@ public sealed class SignInService
             .CreateLogger();
         Log.Information("IrisAura face sign-in service starting, version {Version}", typeof(SignInService).Assembly.GetName().Version);
         var service = new SignInService();
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                FaceCheck.WarmUp(); // models loaded before the first check, not during it
+                Log.Information("Face models loaded in {Ms} ms", watch.ElapsedMilliseconds);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException or Microsoft.ML.OnnxRuntime.OnnxRuntimeException)
+            {
+                Log.Warning("Face models could not be preloaded ({Error})", ex.GetType().Name);
+            }
+        }, ct);
         await Task.WhenAll(
             service.ListenAsync(Protocol.VerifyPipe, admin: false, ct),
             service.ListenAsync(Protocol.AdminPipe, admin: true, ct)).ConfigureAwait(false);
@@ -219,7 +232,9 @@ public sealed class SignInService
         }
 
         var outcome = await CheckAsync(ct).ConfigureAwait(false);
-        Log.Information("Sign-in check: {Outcome}", outcome);
+        var timings = FaceCheck.LastTimings;
+        Log.Information("Sign-in check: {Outcome} (camera ready {CameraMs} ms{Reused}, first face {FaceMs} ms)",
+            outcome, timings?.CameraMs, timings?.CameraReused == true ? ", reused" : string.Empty, timings?.FirstFaceMs);
         if (outcome == CheckOutcome.Match)
         {
             _failures = 0;

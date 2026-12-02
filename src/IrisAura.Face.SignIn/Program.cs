@@ -34,6 +34,27 @@ if (command is "msi-install" or "msi-uninstall")
     }
 }
 
+if (command == "timing")
+{
+    // Diagnostic (KI-089): how fast a check gets going, as this user. Two 6 s checks against a random non-face
+    // template (never a match), the second reusing the camera; prints timings only, stores nothing.
+    var watch = System.Diagnostics.Stopwatch.StartNew();
+    FaceCheck.WarmUp();
+    Console.WriteLine($"warm-up (models loaded, camera looked up, camera off): {watch.ElapsedMilliseconds} ms");
+    var random = new Random(1);
+    var noise = IrisAura.Face.Vision.FaceEmbedder.Normalize([.. Enumerable.Range(0, IrisAura.Face.Vision.FaceEmbedder.Dimensions).Select(_ => (float)random.NextDouble() - 0.5f)]);
+    var gallery = new IrisAura.Face.Core.FaceGallery().WithAnchor(new IrisAura.Face.Core.FaceTemplate(noise, DateTimeOffset.UtcNow, IrisAura.Face.Core.FaceGallery.CurrentModel));
+    for (var i = 1; i <= 2; i++)
+    {
+        var outcome = await FaceCheck.VerifyAsync(gallery, TimeSpan.FromSeconds(6), CancellationToken.None);
+        var t = FaceCheck.LastTimings;
+        Console.WriteLine($"check {i}: {outcome}; camera ready {t?.CameraMs} ms{(t?.CameraReused == true ? " (reused)" : string.Empty)}; first face {t?.FirstFaceMs?.ToString() ?? "none"} ms");
+    }
+
+    await Task.Delay(FaceCheck.CameraLinger + TimeSpan.FromSeconds(1)); // let the lingering camera close
+    return 0;
+}
+
 if (command is "help" or "-h" or "--help")
 {
     Console.WriteLine("IrisAura face sign-in: setup | status | test | remove | log   (run from an administrator terminal)");

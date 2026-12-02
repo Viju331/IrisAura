@@ -80,13 +80,16 @@ public:
     void StartCheck(bool waitForInput = false) noexcept;
 
     // Input within this time after the tile is selected is ignored (the keys of Win+L being released).
-    static constexpr DWORD InputGraceMs = 1500;
+    static constexpr DWORD InputGraceMs = 400; // owner report 2026-12-02: 1.5 s swallowed a quick key press
 
     // Failed tries (a face was seen but not recognised) before face steps aside for PIN / password.
     static constexpr int MaxTries = 3;
 
     // Rounds with no face in view (about 6 s each) before face steps aside too.
     static constexpr int MaxEmptyRounds = 8;
+
+    // "Camera not available" answers retried before giving up (the camera can need a moment after waking).
+    static constexpr int MaxCameraRetries = 2;
 
 private:
     ~FaceCredential();

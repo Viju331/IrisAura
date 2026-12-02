@@ -724,6 +724,7 @@ void FaceCredential::RunCheck(const std::shared_ptr<ScanState>& scan) noexcept
         SetStatus(TextLooking);
         int misses = 0;
         int empty = 0;
+        int cameraRetries = 0;
         for (;;)
         {
             if (_cancel)
@@ -814,6 +815,12 @@ void FaceCredential::RunCheck(const std::shared_ptr<ScanState>& scan) noexcept
                 }
 
                 SetStatus(TextRetrying);
+                continue;
+            }
+
+            if (reason == "camera" && ++cameraRetries <= MaxCameraRetries)
+            {
+                ::Sleep(800); // e.g. just woke from sleep: ask again
                 continue;
             }
 

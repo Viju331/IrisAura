@@ -5,6 +5,12 @@ using IrisAura.Face.Vision;
 
 namespace IrisAura.Face.SignIn;
 
+/// <summary>How long a check took to get going (logged by the service; no biometric data).</summary>
+/// <param name="CameraMs">From the start of the check until the camera delivered frames.</param>
+/// <param name="FirstFaceMs">Until the first face was detected, or null when none was seen.</param>
+/// <param name="CameraReused">The camera was still open from the previous try.</param>
+public sealed record CheckTimings(long CameraMs, long? FirstFaceMs, bool CameraReused);
+
 /// <summary>Result of one face check (no score is kept or logged with a person, CLAUDE.md).</summary>
 public enum CheckOutcome
 {
@@ -35,7 +41,42 @@ public static class FaceCheck
     /// <summary>Enrolment: anchors made from this many good frames each.</summary>
     public const int FramesPerAnchor = 5;
 
+    /// <summary>After a try without a match the camera stays open this long, so the next try starts at once.</summary>
+    public static readonly TimeSpan CameraLinger = TimeSpan.FromSeconds(5);
+
+    /// <summary>Opening the camera is retried this often (it can need a moment after the PC wakes from sleep).</summary>
+    public const int CameraOpenRetries = 4;
+
+    private static readonly TimeSpan CameraRetryDelay = TimeSpan.FromMilliseconds(700);
     private static readonly QualityGates Gates = new() { MinBrightness = 45, MinFaceWidth = 96 };
+    private static readonly object ModelGate = new();
+    private static readonly object CameraGate = new();
+    private static FaceDetector? s_detector;
+    private static FaceEmbedder? s_embedder;
+    private static CameraStream? s_openCamera;
+    private static string? s_cameraGroup; // the camera found last time: no search on the next open
+    private static CancellationTokenSource? s_closeTimer;
+
+    /// <summary>Timings of the last check (for the service log).</summary>
+    public static CheckTimings? LastTimings { get; private set; }
+
+    /// <summary>
+    /// Loads the face models and finds the camera ahead of the first check (service start-up), so a check waits for
+    /// neither. The camera is only looked up, not opened (its light stays off).
+    /// </summary>
+    public static void WarmUp()
+    {
+        Models();
+        try
+        {
+            s_cameraGroup ??= new CameraDiscovery().EnumerateAsync().GetAwaiter().GetResult()
+                .FirstOrDefault(c => c.Has(CameraKind.Color) && !c.IsVirtual)?.GroupId;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            s_cameraGroup = null; // found on the first check instead
+        }
+    }
 
     /// <summary>Looks for the enrolled face for up to <paramref name="timeout"/>.</summary>
     public static async Task<CheckOutcome> VerifyAsync(FaceGallery gallery, TimeSpan timeout, CancellationToken ct)
@@ -46,7 +87,7 @@ public static class FaceCheck
         {
             sawFace = true;
             return matcher.Add(BestScore(gallery, embeddings));
-        }, anyFace: true).ConfigureAwait(false);
+        }, anyFace: true, lingerOnMiss: true).ConfigureAwait(false);
         return result switch
         {
             null => CheckOutcome.Camera,
@@ -129,33 +170,36 @@ public static class FaceCheck
         minInterval is { } gap && lastUsed is { } used && elapsed - used < gap;
 
     /// <summary>
-    /// Opens the camera and feeds the embeddings of each good frame to <paramref name="onEmbeddings"/> until it returns true
-    /// or the time is up. With <paramref name="anyFace"/> every good face of a frame is embedded (sign-in); otherwise a
-    /// frame counts only with exactly one face (enrolment). Returns true/false, or <see langword="null"/> when the camera
-    /// could not be opened.
+    /// Opens the camera (or reuses the one left open by the previous try) and feeds the embeddings of each good frame to
+    /// <paramref name="onEmbeddings"/> until it returns true or the time is up. The models load while the camera opens.
+    /// With <paramref name="anyFace"/> every good face of a frame is embedded (sign-in); otherwise a frame counts only with
+    /// exactly one face (enrolment). Returns true/false, or <see langword="null"/> when the camera could not be opened.
     /// </summary>
-    private static async Task<bool?> RunAsync(TimeSpan timeout, CancellationToken ct, Func<IReadOnlyList<float[]>, bool> onEmbeddings, TimeSpan? minInterval = null, bool anyFace = false)
+    private static async Task<bool?> RunAsync(TimeSpan timeout, CancellationToken ct, Func<IReadOnlyList<float[]>, bool> onEmbeddings,
+        TimeSpan? minInterval = null, bool anyFace = false, bool lingerOnMiss = false)
     {
-        CameraStream camera;
-        try
+        var started = Stopwatch.StartNew();
+        var models = Task.Run(Models, ct);
+        var (camera, reused) = await AcquireCameraAsync(ct).ConfigureAwait(false);
+        if (camera is null)
         {
-            camera = await CameraStream.OpenAsync(maxFps: 15, cancellationToken: ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
+            LastTimings = new CheckTimings(started.ElapsedMilliseconds, null, false);
             return null;
         }
 
-        await using (camera.ConfigureAwait(false))
+        var (detector, embedder) = await models.ConfigureAwait(false);
+        var cameraMs = started.ElapsedMilliseconds;
+        long? firstFaceMs = null;
+        bool? result = false;
+        CameraFrame? latest = null;
+        EventHandler<CameraFrame> onFrame = (_, frame) => Volatile.Write(ref latest, frame);
+        camera.FrameArrived += onFrame;
+        try
         {
-            CameraFrame? latest = null;
-            camera.FrameArrived += (_, frame) => Volatile.Write(ref latest, frame);
-            using var detector = new FaceDetector();
-            using var embedder = new FaceEmbedder();
             var clock = Stopwatch.StartNew();
             CameraFrame? last = null;
             TimeSpan? lastUsed = null;
-            var skipUntil = TimeSpan.FromMilliseconds(300); // auto-exposure settles over the first frames (Phase 0B)
+            var skipUntil = reused ? TimeSpan.Zero : TimeSpan.FromMilliseconds(300); // auto-exposure settles after opening (Phase 0B)
             while (clock.Elapsed < timeout && !ct.IsCancellationRequested)
             {
                 var frame = Volatile.Read(ref latest);
@@ -168,6 +212,11 @@ public static class FaceCheck
 
                 last = frame;
                 var faces = detector.Detect(frame.Pixels, frame.Width, frame.Height);
+                if (faces.Count > 0)
+                {
+                    firstFaceMs ??= started.ElapsedMilliseconds;
+                }
+
                 var embeddings = new List<float[]>();
                 if (anyFace)
                 {
@@ -191,12 +240,118 @@ public static class FaceCheck
                     lastUsed = clock.Elapsed;
                     if (onEmbeddings(embeddings))
                     {
-                        return true;
+                        result = true;
+                        break;
                     }
                 }
             }
 
-            return false;
+            return result;
         }
+        finally
+        {
+            camera.FrameArrived -= onFrame;
+            LastTimings = new CheckTimings(cameraMs, firstFaceMs, reused);
+            // A match ends sign-in: the camera closes at once. A miss keeps it open briefly for the next try.
+            await ReleaseCameraAsync(camera, linger: lingerOnMiss && result != true && !ct.IsCancellationRequested).ConfigureAwait(false);
+        }
+    }
+
+    private static (FaceDetector Detector, FaceEmbedder Embedder) Models()
+    {
+        lock (ModelGate)
+        {
+            s_detector ??= new FaceDetector();
+            s_embedder ??= new FaceEmbedder();
+            return (s_detector, s_embedder);
+        }
+    }
+
+    /// <summary>The camera left open by the previous try (if it still delivers frames), else a newly opened one.</summary>
+    private static async Task<(CameraStream? Camera, bool Reused)> AcquireCameraAsync(CancellationToken ct)
+    {
+        CameraStream? open;
+        lock (CameraGate)
+        {
+            s_closeTimer?.Cancel();
+            s_closeTimer = null;
+            open = s_openCamera;
+            s_openCamera = null;
+        }
+
+        if (open is not null)
+        {
+            var before = open.FramesDelivered;
+            await Task.Delay(150, ct).ConfigureAwait(false);
+            if (open.FramesDelivered > before)
+            {
+                return (open, true);
+            }
+
+            await open.DisposeAsync().ConfigureAwait(false); // stopped delivering (device lost): open it again
+        }
+
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                var group = attempt == 0 ? s_cameraGroup : null; // a retry searches again (camera re-plugged, changed)
+                var stream = await CameraStream.OpenAsync(group, maxFps: 15, cancellationToken: ct).ConfigureAwait(false);
+                s_cameraGroup = stream.GroupId;
+                return (stream, false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException and not UnauthorizedAccessException && attempt < CameraOpenRetries)
+            {
+                await Task.Delay(CameraRetryDelay, ct).ConfigureAwait(false); // e.g. not back yet after the PC woke up
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return (null, false);
+            }
+        }
+    }
+
+    private static async Task ReleaseCameraAsync(CameraStream camera, bool linger)
+    {
+        if (!linger)
+        {
+            await camera.DisposeAsync().ConfigureAwait(false);
+            return;
+        }
+
+        var timer = new CancellationTokenSource();
+        lock (CameraGate)
+        {
+            s_openCamera = camera;
+            s_closeTimer = timer;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(CameraLinger, timer.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return; // the next try took the camera
+            }
+
+            CameraStream? close = null;
+            lock (CameraGate)
+            {
+                if (ReferenceEquals(s_closeTimer, timer))
+                {
+                    close = s_openCamera;
+                    s_openCamera = null;
+                    s_closeTimer = null;
+                }
+            }
+
+            if (close is not null)
+            {
+                await close.DisposeAsync().ConfigureAwait(false);
+            }
+        });
     }
 }

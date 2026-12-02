@@ -63,28 +63,32 @@ public sealed class CameraStream : IAsyncDisposable
 
     public int FramesDelivered => Volatile.Read(ref _frames);
 
-    /// <summary>Opens the first non-virtual colour camera (or <paramref name="groupId"/>) and starts streaming.</summary>
+    /// <summary>The camera (frame source group) this stream opened; pass it to <see cref="OpenAsync"/> to skip the search.</summary>
+    public string? GroupId { get; private set; }
+
+    /// <summary>
+    /// Opens the first non-virtual colour camera and starts streaming. With a known <paramref name="groupId"/> (from
+    /// <see cref="GroupId"/>) the camera search is skipped.
+    /// </summary>
     /// <exception cref="UnauthorizedAccessException">Camera access is off in Windows privacy settings.</exception>
     /// <exception cref="InvalidOperationException">No camera, or no frames in either mode.</exception>
     public static async Task<CameraStream> OpenAsync(string? groupId = null, int maxFps = 15, CancellationToken cancellationToken = default)
     {
-        var camera = groupId is null
-            ? (await new CameraDiscovery().EnumerateAsync()).FirstOrDefault(c => c.Has(CameraKind.Color) && !c.IsVirtual)
-            : (await new CameraDiscovery().EnumerateAsync()).FirstOrDefault(c => c.GroupId == groupId);
-        if (camera is null)
+        groupId ??= (await new CameraDiscovery().EnumerateAsync()).FirstOrDefault(c => c.Has(CameraKind.Color) && !c.IsVirtual)?.GroupId;
+        if (groupId is null)
         {
             throw new InvalidOperationException("No camera found.");
         }
 
-        var stream = new CameraStream { MaxFps = maxFps };
-        if (await stream.StartAsync(camera.GroupId, MediaCaptureSharingMode.ExclusiveControl, cancellationToken))
+        var stream = new CameraStream { MaxFps = maxFps, GroupId = groupId };
+        if (await stream.StartAsync(groupId, MediaCaptureSharingMode.ExclusiveControl, cancellationToken))
         {
             stream.Access = CameraAccess.Exclusive;
             return stream;
         }
 
         await stream.StopAsync();
-        if (await stream.StartAsync(camera.GroupId, MediaCaptureSharingMode.SharedReadOnly, cancellationToken))
+        if (await stream.StartAsync(groupId, MediaCaptureSharingMode.SharedReadOnly, cancellationToken))
         {
             stream.Access = CameraAccess.SharedReadOnly;
             return stream;
